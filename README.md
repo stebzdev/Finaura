@@ -26,15 +26,205 @@ The project will be developed incrementally, introducing new technologies only w
 
 ## Core workflow
 
-The application will allow users to:
+The Finaura workflow is based on a `ReportingPeriod`, which represents the reporting process for a specific reporting entity and reference period.
 
-1. Create a reporting period
-2. Import financial positions
-3. Execute validation rules
-4. Review errors and warnings
-5. Correct invalid data
-6. Approve a valid report
-7. Submit the report
+### 1. Create a reporting period
+
+The client first creates a new reporting period:
+
+```http
+POST /api/reporting-periods
+```
+
+Example request:
+
+```json
+{
+  "reportingEntityId": "2fac9769-13e7-4c19-9d57-07117130e9b5",
+  "referenceYear": 2026,
+  "referenceMonth": 6
+}
+```
+
+The API creates the reporting period and returns its identifier:
+
+```json
+{
+  "id": "54f8aac4-778f-41fd-9a91-f91321e664e4",
+  "reportingEntityId": "2fac9769-13e7-4c19-9d57-07117130e9b5",
+  "referenceYear": 2026,
+  "referenceMonth": 6,
+  "status": "Draft"
+}
+```
+
+The returned GUID is used by the client for all subsequent operations on the reporting period.
+
+A newly created reporting period always starts in the `Draft` state.
+
+### 2. Upload the first Excel file
+
+The client uploads an Excel file containing the financial positions:
+
+```http
+POST /api/reporting-periods/{reportingPeriodId}/imports
+```
+
+The system:
+
+- stores the original Excel file;
+- creates a new import record;
+- reads the rows contained in the file;
+- writes the imported financial positions to the database;
+- marks the new import as the current version;
+- moves the reporting period to the `Imported` state.
+
+The first uploaded file creates import version `1`.
+
+### 3. Validate the imported data
+
+The client starts the validation process:
+
+```http
+POST /api/reporting-periods/{reportingPeriodId}/validate
+```
+
+The system executes the configured validation rules against the financial positions stored in the database.
+
+If blocking errors are found, the reporting period moves to:
+
+```text
+ValidationFailed
+```
+
+If no blocking errors are found, it moves to:
+
+```text
+Validated
+```
+
+Warnings can be reported without preventing the reporting period from becoming valid.
+
+### 4. Upload a corrected version
+
+Before approval, the client can upload a corrected Excel file using the same reporting period identifier:
+
+```http
+POST /api/reporting-periods/{reportingPeriodId}/imports
+```
+
+The new file does not physically overwrite the previous file.
+
+Instead, the system creates a new import version:
+
+```text
+Import version 1 -> Historical
+Import version 2 -> Current
+```
+
+The previous file remains available for audit and traceability.
+
+Uploading a new version:
+
+- replaces the active financial positions;
+- invalidates previous validation results;
+- increments the import version;
+- requires a new validation;
+- moves the reporting period back to the `Imported` state.
+
+A new Excel file can be uploaded while the reporting period is in one of the following states:
+
+```text
+Draft
+Imported
+ValidationFailed
+ChangesRequested
+Validated
+```
+
+If a new file is uploaded while the reporting period is already `Validated`, the successful validation is invalidated and must be executed again.
+
+### 5. Approve the reporting period
+
+A validated reporting period can be approved:
+
+```http
+POST /api/reporting-periods/{reportingPeriodId}/approve
+```
+
+Before approval, the system verifies that:
+
+- the reporting period is in the `Validated` state;
+- no blocking validation errors exist;
+- the current import version is the same version that was successfully validated;
+- the user has permission to approve the report;
+- the user approving the report is not the same user who prepared it.
+
+After approval, the reporting period moves to:
+
+```text
+Approved
+```
+
+New Excel uploads are no longer allowed after approval.
+
+### 6. Submit the reporting period
+
+An approved reporting period can be submitted:
+
+```http
+POST /api/reporting-periods/{reportingPeriodId}/submit
+```
+
+After submission, the reporting period moves to:
+
+```text
+Submitted
+```
+
+A submitted reporting period is considered complete and cannot be modified.
+
+### Workflow overview
+
+```text
+Create reporting period
+          |
+          v
+        Draft
+          |
+          | Upload Excel v1
+          v
+       Imported
+          |
+          | Validate
+          v
+  +------------------+
+  |                  |
+  v                  v
+ValidationFailed   Validated
+  |                  |
+  | Upload Excel v2  | Upload Excel v2
+  +------------------+
+          |
+          v
+       Imported
+          |
+          | Validate again
+          v
+       Validated
+          |
+          | Approve
+          v
+       Approved
+          |
+          | Submit
+          v
+       Submitted
+```
+
+The same `ReportingPeriod` GUID is used throughout the entire workflow.
+
+Each new Excel file creates a new import version within the same reporting period until the report is approved.
 
 ## Reporting status
 
