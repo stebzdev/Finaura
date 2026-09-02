@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/Elementi di soluzione/">
+    <File Path="Directory.Build.props" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Finaura.Api/Finaura.Api.csproj" />
+    <Project Path="src/Finaura.Application/Finaura.Application.csproj" />
+    <Project Path="src/Finaura.Domain/Finaura.Domain.csproj" />
+    <Project Path="src/Finaura.Infrastructure/Finaura.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Finaura.Domain.Tests/Finaura.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
