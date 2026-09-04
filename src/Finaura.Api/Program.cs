@@ -1,3 +1,4 @@
+using Finaura.Api.ReportingPeriods.Create;
 using Finaura.Application;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,5 +19,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapDefaultEndpoints();
+
+app.MapCreateReportingPeriod();
 
 app.Run();
