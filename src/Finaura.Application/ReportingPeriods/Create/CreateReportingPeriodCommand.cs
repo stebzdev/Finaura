@@ -1,6 +1,8 @@
-﻿namespace Finaura.Application.ReportingPeriods.Create;
+﻿using Finaura.Domain.ReportingEntities;
+
+namespace Finaura.Application.ReportingPeriods.Create;
 
 public sealed record CreateReportingPeriodCommand(
-    Guid ReportingEntityId,
+     ReportingEntityId ReportingEntityId,
     int ReferenceYear,
     int ReferenceMonth);

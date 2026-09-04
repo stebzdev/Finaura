@@ -1,22 +1,21 @@
-﻿using Finaura.Domain.ReportingEntities;
+﻿using Finaura.Application.Common.Persistence;
 using Finaura.Domain.ReportingPeriods;
 
 namespace Finaura.Application.ReportingPeriods.Create;
 
-public sealed class CreateReportingPeriodHandler
+public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext)
 {
-    public CreateReportingPeriodResponse Handle(
-        CreateReportingPeriodCommand command)
-    {
-        var reportingEntityId =
-            new ReportingEntityId(command.ReportingEntityId);
 
+    public async Task<CreateReportingPeriodResponse> HandleAsync(CreateReportingPeriodCommand command, CancellationToken cancellationToken)
+    {
         var reportingPeriod = ReportingPeriod.Create(
-            reportingEntityId,
+            command.ReportingEntityId,
             command.ReferenceYear,
             command.ReferenceMonth);
 
-        return new CreateReportingPeriodResponse(
-            reportingPeriod.Id.Value);
+        dbContext.ReportingPeriods.Add(reportingPeriod);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return new CreateReportingPeriodResponse(reportingPeriod.Id.Value);
     }
 }

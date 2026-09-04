@@ -1,9 +1,5 @@
 ﻿namespace Finaura.Domain.Common;
 
-public sealed class DomainException : Exception
+public sealed class DomainException(string message) : Exception(message)
 {
-    public DomainException(string message)
-        : base(message)
-    {
-    }
 }

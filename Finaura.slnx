@@ -6,6 +6,8 @@
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src\Finaura.AppHost/Finaura.AppHost.csproj" />
+    <Project Path="src/Finaura.ServiceDefaults/Finaura.ServiceDefaults.csproj" />
     <Project Path="src/Finaura.Api/Finaura.Api.csproj" />
     <Project Path="src/Finaura.Application/Finaura.Application.csproj" />
     <Project Path="src/Finaura.Domain/Finaura.Domain.csproj" />

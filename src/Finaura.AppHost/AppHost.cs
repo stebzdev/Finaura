@@ -1,0 +1,21 @@
+using Projects;
+
+var builder = DistributedApplication.CreateBuilder(args);
+
+var postgres = builder.AddPostgres("postgres", port: 5432)
+    .WithDataVolume()
+    .WithPgAdmin();
+
+var finauraDb = postgres.AddDatabase("FinauraDb", "finaura");
+
+var api = builder.AddProject<Finaura_Api>("api")
+    .WithReference(finauraDb)
+    .WaitFor(finauraDb);
+
+var migrations = api.AddEFMigrations("finaura-migrations")
+    .WithMigrationsProject<Finaura_Application>()
+    .RunDatabaseUpdateOnStart();
+
+api.WaitForCompletion(migrations);
+
+builder.Build().Run();
