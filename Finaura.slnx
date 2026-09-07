@@ -6,14 +6,15 @@
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src\Finaura.AppHost/Finaura.AppHost.csproj" />
-    <Project Path="src/Finaura.ServiceDefaults/Finaura.ServiceDefaults.csproj" />
     <Project Path="src/Finaura.Api/Finaura.Api.csproj" />
     <Project Path="src/Finaura.Application/Finaura.Application.csproj" />
     <Project Path="src/Finaura.Domain/Finaura.Domain.csproj" />
     <Project Path="src/Finaura.Infrastructure/Finaura.Infrastructure.csproj" />
+    <Project Path="src/Finaura.ServiceDefaults/Finaura.ServiceDefaults.csproj" />
+    <Project Path="src\Finaura.AppHost/Finaura.AppHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Finaura.Application.Tests/Finaura.Application.Tests.csproj" Id="527bd04d-e80a-4f95-a64d-a255cf615c67" />
     <Project Path="tests/Finaura.Domain.Tests/Finaura.Domain.Tests.csproj" />
   </Folder>
 </Solution>

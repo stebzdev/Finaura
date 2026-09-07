@@ -32,27 +32,21 @@ public sealed class ReportingPeriod
         Status = ReportingStatus.Draft;
     }
 
-    public static ReportingPeriod Create(
-        ReportingEntityId reportingEntityId,
-        int referenceYear,
-        int referenceMonth)
+    public static ReportingPeriod Create(ReportingEntityId reportingEntityId, int referenceYear, int referenceMonth)
     {
         if (reportingEntityId.Value == Guid.Empty)
         {
-            throw new DomainException(
-                "Reporting entity identifier cannot be empty.");
+            throw new DomainException("Reporting entity identifier cannot be empty.");
         }
 
         if (referenceMonth is < 1 or > 12)
         {
-            throw new DomainException(
-                "Reference month must be between 1 and 12.");
+            throw new DomainException("Reference month must be between 1 and 12.");
         }
 
         if (referenceYear <= 0)
         {
-            throw new DomainException(
-                "Reference year must be greater than zero.");
+            throw new DomainException("Reference year must be greater than zero.");
         }
 
         return new ReportingPeriod(
