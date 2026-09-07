@@ -4,7 +4,7 @@ using Finaura.Domain.ReportingPeriods;
 
 namespace Finaura.Domain.Tests.ReportingPeriods;
 
-public class ReportingPeriodTests
+public sealed class ReportingPeriodTests
 {
     [Fact]
     public void Create_ShouldSetStatusToDraft()
