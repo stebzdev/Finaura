@@ -1,4 +1,4 @@
-﻿using Finaura.Application.Common;
+﻿using Finaura.Application.Common.CQRS;
 using Finaura.Domain.ReportingEntities;
 
 namespace Finaura.Application.ReportingPeriods.Create;

@@ -1,0 +1,56 @@
+﻿
+namespace Finaura.Application.Common.Results;
+
+public class Result
+{
+    private readonly Error? _error;
+
+    protected Result(bool isSuccess, Error? error)
+    {
+        IsSuccess = isSuccess;
+        _error = error;
+    }
+
+    public bool IsSuccess { get; }
+
+    public Error Error
+    {
+        get
+        {
+            if (IsSuccess)
+            {
+                throw new InvalidOperationException(
+                    "Cannot access the error of a successful result.");
+            }
+
+            return _error!;
+        }
+    }
+
+    public bool IsFailure => !IsSuccess;
+
+    public static Result Success() => new(true, null);
+    public static Result Failure(Error error) => new(false, error);
+}
+
+public sealed class Result<T> : Result
+{
+    private readonly T? _value;
+    private Result(bool isSuccess, T? value, Error? error) : base(isSuccess, error)
+    {
+        _value = value;
+    }
+    public T Value
+    {
+        get
+        {
+            if (!IsSuccess)
+            {
+                throw new InvalidOperationException("Cannot access the value of a failed result.");
+            }
+            return _value!;
+        }
+    }
+    public static Result<T> Success(T value) => new(true, value, null);
+    public static new Result<T> Failure(Error error) => new(false, default, error);
+}

@@ -1,4 +1,4 @@
-﻿using Finaura.Application.Common;
+﻿using Finaura.Application.Common.CQRS;
 using NetArchTest.Rules;
 
 namespace Finaura.Architecture.Tests;

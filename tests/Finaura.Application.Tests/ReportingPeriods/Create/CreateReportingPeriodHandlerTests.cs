@@ -43,9 +43,11 @@ public sealed class CreateReportingPeriodHandlerTests : IAsyncLifetime
 
         var handler = new CreateReportingPeriodHandler(_dbContext);
 
-        var response = await handler.HandleAsync(command, CancellationToken.None);
+        var result = await handler.HandleAsync(command, CancellationToken.None);
 
-        var reportingPeriod = await _dbContext.ReportingPeriods.SingleAsync(x => x.Id == new ReportingPeriodId(response.Id));
+        Assert.True(result.IsSuccess);
+
+        var reportingPeriod = await _dbContext.ReportingPeriods.SingleAsync(x => x.Id == new ReportingPeriodId(result.Value.Id));
 
         Assert.Equal(command.ReportingEntityId, reportingPeriod.ReportingEntityId);
         Assert.Equal(command.ReferenceYear, reportingPeriod.ReferenceYear);
@@ -63,12 +65,11 @@ public sealed class CreateReportingPeriodHandlerTests : IAsyncLifetime
 
         var handler = new CreateReportingPeriodHandler(_dbContext);
 
-        await handler.HandleAsync(command, CancellationToken.None);
+        var firstResult = await handler.HandleAsync(command, CancellationToken.None);
+        var secondResult = await handler.HandleAsync(command, CancellationToken.None);
 
-        async Task Action() => await handler.HandleAsync(command, CancellationToken.None);
-
-
-        await Assert.ThrowsAsync<DbUpdateException>(Action);
+        Assert.True(firstResult.IsSuccess);
+        Assert.True(secondResult.IsFailure);
+        Assert.Equal(CreateReportingPeriodErrors.AlreadyExists, secondResult.Error);
     }
-
 }
