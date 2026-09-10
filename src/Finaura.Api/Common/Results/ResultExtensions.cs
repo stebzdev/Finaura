@@ -10,9 +10,6 @@ public static class ResultExtensions
         ErrorType.Validation => HttpResults.BadRequest(error),
         ErrorType.NotFound => HttpResults.NotFound(error),
         ErrorType.Conflict => HttpResults.Conflict(error),
-        _ => throw new ArgumentOutOfRangeException(
-            nameof(error.Type),
-            error.Type,
-            "Unsupported error type.")
+        _ => throw new ArgumentOutOfRangeException(nameof(error.Type), error.Type, "Unsupported error type.")
     };
 }

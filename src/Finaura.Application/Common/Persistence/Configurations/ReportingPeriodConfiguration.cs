@@ -33,6 +33,11 @@ public sealed class ReportingPeriodConfiguration : IEntityTypeConfiguration<Repo
             .HasConversion<string>()
             .IsRequired();
 
+        builder.HasOne<ReportingEntity>()
+            .WithMany()
+            .HasForeignKey(x => x.ReportingEntityId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(x => new
         {
             x.ReportingEntityId,

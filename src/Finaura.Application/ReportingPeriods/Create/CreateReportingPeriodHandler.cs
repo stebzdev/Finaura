@@ -6,11 +6,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finaura.Application.ReportingPeriods.Create;
 
-public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : ICommandHandler<CreateReportingPeriodCommand, CreateReportingPeriodResponse>
+public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : ICommandHandler<CreateReportingPeriodCommand, CreateReportingPeriodResult>
 {
-
-    public async Task<Result<CreateReportingPeriodResponse>> HandleAsync(CreateReportingPeriodCommand command, CancellationToken cancellationToken)
+    public async Task<Result<CreateReportingPeriodResult>> HandleAsync(CreateReportingPeriodCommand command, CancellationToken cancellationToken)
     {
+        var reportingEntityExists = await dbContext.ReportingEntities.AnyAsync(
+            x => x.Id == command.ReportingEntityId,
+            cancellationToken);
+
+        if (!reportingEntityExists)
+        {
+            return Result<CreateReportingPeriodResult>.Failure(CreateReportingPeriodErrors.ReportingEntityNotFound);
+        }
+
         var alreadyExists = await dbContext.ReportingPeriods.AnyAsync(
             x => x.ReportingEntityId == command.ReportingEntityId &&
                     x.ReferenceYear == command.ReferenceYear &&
@@ -19,7 +27,7 @@ public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : I
 
         if (alreadyExists)
         {
-            return Result<CreateReportingPeriodResponse>.Failure(CreateReportingPeriodErrors.AlreadyExists);
+            return Result<CreateReportingPeriodResult>.Failure(CreateReportingPeriodErrors.AlreadyExists);
         }
 
         var reportingPeriod = ReportingPeriod.Create(
@@ -30,7 +38,7 @@ public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : I
         dbContext.ReportingPeriods.Add(reportingPeriod);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var response = new CreateReportingPeriodResponse(reportingPeriod.Id.Value);
-        return Result<CreateReportingPeriodResponse>.Success(response);
+        var response = new CreateReportingPeriodResult(reportingPeriod.Id);
+        return Result<CreateReportingPeriodResult>.Success(response);
     }
 }

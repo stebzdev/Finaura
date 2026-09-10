@@ -22,6 +22,29 @@ namespace Finaura.Application.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Finaura.Domain.ReportingEntities.ReportingEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("reporting_entities", (string)null);
+                });
+
             modelBuilder.Entity("Finaura.Domain.ReportingPeriods.ReportingPeriod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -46,6 +69,15 @@ namespace Finaura.Application.Migrations
                         .IsUnique();
 
                     b.ToTable("reporting_periods", (string)null);
+                });
+
+            modelBuilder.Entity("Finaura.Domain.ReportingPeriods.ReportingPeriod", b =>
+                {
+                    b.HasOne("Finaura.Domain.ReportingEntities.ReportingEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ReportingEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

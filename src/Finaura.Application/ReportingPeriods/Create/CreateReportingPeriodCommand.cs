@@ -7,4 +7,4 @@ public sealed record CreateReportingPeriodCommand(
      ReportingEntityId ReportingEntityId,
     int ReferenceYear,
     int ReferenceMonth)
-    : ICommand<CreateReportingPeriodResponse>;
+    : ICommand<CreateReportingPeriodResult>;

@@ -1,4 +1,5 @@
 ﻿using Finaura.Application.Common.Persistence;
+using Finaura.Application.ReportingEntities.Create;
 using Finaura.Application.ReportingPeriods.Create;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +18,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<CreateReportingPeriodHandler>();
+        services.AddScoped<CreateReportingEntityHandler>();
 
         return services;
     }

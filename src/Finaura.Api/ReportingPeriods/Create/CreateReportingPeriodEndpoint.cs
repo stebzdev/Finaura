@@ -22,7 +22,9 @@ public static class CreateReportingPeriodEndpoint
                 return result.Error.ToProblem();
             }
 
-            return Results.Created($"api/reporting-periods/{result.Value.Id}", result.Value);
+            var response = new CreateReportingPeriodResponse(result.Value.Id.Value);
+
+            return Results.Created($"api/reporting-periods/{response.Id}", response);
         })
         .WithName("CreateReportingPeriod")
         .WithTags("ReportingPeriods");}

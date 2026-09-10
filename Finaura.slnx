@@ -15,6 +15,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Finaura.Architecture.Tests/Finaura.Architecture.Tests.csproj" Id="e982157f-ceb3-4154-8834-a6d592b34ea4" />
+    <Project Path="tests/Finaura.Api.Tests/Finaura.Api.Tests.csproj" />
     <Project Path="tests/Finaura.Application.Tests/Finaura.Application.Tests.csproj" Id="527bd04d-e80a-4f95-a64d-a255cf615c67" />
     <Project Path="tests/Finaura.Domain.Tests/Finaura.Domain.Tests.csproj" />
   </Folder>

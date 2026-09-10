@@ -33,13 +33,17 @@ public sealed class CreateReportingPeriodHandlerTests : IAsyncLifetime
         await _dbContext.DisposeAsync();
     }
 
-    [Fact]
-    public async Task HandleAsync_ShouldPersistReportingPeriod()   
+    [Theory]
+    [InlineData("Acme Bank", "ACME", 2026, 9)]
+    [InlineData("Global Finance", "GLOBAL", 2025, 12)]
+    public async Task HandleAsync_ShouldPersistReportingPeriod(string entityName,  string entityCode, int referenceYear, int referenceMonth)
     {
-        var command = new CreateReportingPeriodCommand(
-            new ReportingEntityId(Guid.NewGuid()),
-            2026,
-            9);
+        var reportingEntity = ReportingEntity.Create(entityName, new ReportingEntityCode(entityCode));
+
+        _dbContext.ReportingEntities.Add(reportingEntity);
+        await _dbContext.SaveChangesAsync();
+
+        var command = new CreateReportingPeriodCommand(reportingEntity.Id, referenceYear, referenceMonth);
 
         var handler = new CreateReportingPeriodHandler(_dbContext);
 
@@ -47,7 +51,7 @@ public sealed class CreateReportingPeriodHandlerTests : IAsyncLifetime
 
         Assert.True(result.IsSuccess);
 
-        var reportingPeriod = await _dbContext.ReportingPeriods.SingleAsync(x => x.Id == new ReportingPeriodId(result.Value.Id));
+        var reportingPeriod = await _dbContext.ReportingPeriods.SingleAsync(x => x.Id == new ReportingPeriodId(result.Value.Id.Value));
 
         Assert.Equal(command.ReportingEntityId, reportingPeriod.ReportingEntityId);
         Assert.Equal(command.ReferenceYear, reportingPeriod.ReferenceYear);
@@ -55,13 +59,17 @@ public sealed class CreateReportingPeriodHandlerTests : IAsyncLifetime
         Assert.Equal(ReportingStatus.Draft, reportingPeriod.Status);
     }
 
-    [Fact]
-    public async Task HandleAsync_WhenPeriodAlreadyExists_ShouldFail()
+    [Theory]
+    [InlineData("Acme Bank", "ACME", 2026, 9)]
+    [InlineData("Global Finance", "GLOBAL", 2025, 12)]
+    public async Task HandleAsync_WhenPeriodAlreadyExists_ShouldReturnFailure(string entityName, string entityCode, int referenceYear, int referenceMonth)
     {
-        var command = new CreateReportingPeriodCommand(
-            new ReportingEntityId(Guid.NewGuid()),
-            2026,
-            9);
+        var reportingEntity = ReportingEntity.Create(entityName, new ReportingEntityCode(entityCode));
+
+        _dbContext.ReportingEntities.Add(reportingEntity);
+        await _dbContext.SaveChangesAsync();
+
+        var command = new CreateReportingPeriodCommand(reportingEntity.Id, referenceYear, referenceMonth);
 
         var handler = new CreateReportingPeriodHandler(_dbContext);
 
@@ -71,5 +79,18 @@ public sealed class CreateReportingPeriodHandlerTests : IAsyncLifetime
         Assert.True(firstResult.IsSuccess);
         Assert.True(secondResult.IsFailure);
         Assert.Equal(CreateReportingPeriodErrors.AlreadyExists, secondResult.Error);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenReportingEntityDoesNotExist_ShouldReturnFailure()
+    {
+        var command = new CreateReportingPeriodCommand(ReportingEntityId.New(), 2026, 9);
+
+        var handler = new CreateReportingPeriodHandler(_dbContext);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(CreateReportingPeriodErrors.ReportingEntityNotFound, result.Error);
     }
 }
