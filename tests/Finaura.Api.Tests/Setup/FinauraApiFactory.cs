@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 
-namespace Finaura.Api.Tests.Infrastructure;
+namespace Finaura.Api.Tests.Setup;
 
 public sealed class FinauraApiFactory(PostgreSqlFixture postgresFixture) : WebApplicationFactory<Program>
 {

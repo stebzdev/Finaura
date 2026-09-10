@@ -4,7 +4,7 @@ using Npgsql;
 using Respawn;
 using Testcontainers.PostgreSql;
 
-namespace Finaura.Application.Tests;
+namespace Finaura.Application.Tests.Setup;
 
 public sealed class PostgreSqlFixture : IAsyncLifetime
 {

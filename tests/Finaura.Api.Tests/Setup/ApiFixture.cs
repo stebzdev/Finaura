@@ -1,4 +1,4 @@
-﻿namespace Finaura.Api.Tests.Infrastructure;
+﻿namespace Finaura.Api.Tests.Setup;
 
 public sealed class ApiFixture : IAsyncLifetime
 {

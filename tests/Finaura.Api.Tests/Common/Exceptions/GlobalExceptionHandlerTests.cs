@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Finaura.Api.Common.Exceptions;
 using Finaura.Api.Common.Results;
-using Finaura.Api.Tests.Infrastructure;
+using Finaura.Api.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

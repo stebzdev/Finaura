@@ -1,4 +1,4 @@
-﻿namespace Finaura.Api.Tests.Infrastructure;
+﻿namespace Finaura.Api.Tests.Setup;
 
 [CollectionDefinition(Name)]
 public sealed class ApiTestCollection : ICollectionFixture<ApiFixture>

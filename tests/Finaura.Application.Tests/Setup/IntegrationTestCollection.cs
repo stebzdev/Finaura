@@ -1,4 +1,4 @@
-﻿namespace Finaura.Application.Tests;
+﻿namespace Finaura.Application.Tests.Setup;
 
 [CollectionDefinition(Name)]
 public sealed class IntegrationTestCollection : ICollectionFixture<PostgreSqlFixture>

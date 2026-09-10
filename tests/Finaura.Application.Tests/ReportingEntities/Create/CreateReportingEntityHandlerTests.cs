@@ -1,5 +1,6 @@
 ﻿using Finaura.Application.Common.Persistence;
 using Finaura.Application.ReportingEntities.Create;
+using Finaura.Application.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Microsoft.EntityFrameworkCore;
 
