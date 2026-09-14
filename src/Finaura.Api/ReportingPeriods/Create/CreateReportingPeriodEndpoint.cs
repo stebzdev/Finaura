@@ -27,5 +27,7 @@ public static class CreateReportingPeriodEndpoint
             return Results.Created($"api/reporting-periods/{response.Id}", response);
         })
         .WithName("CreateReportingPeriod")
-        .WithTags("ReportingPeriods");}
+        .WithTags("ReportingPeriods")
+        .RequireAuthorization();
+    }
 }

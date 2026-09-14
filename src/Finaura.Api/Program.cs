@@ -1,13 +1,15 @@
-using Finaura.Api.ReportingPeriods.Create;
-using Finaura.Api.ReportingEntities.Create;
-using Finaura.Application;
+using Finaura.Api.Common.Authentication;
 using Finaura.Api.Common.Exceptions;
+using Finaura.Api.Common.Extensions;
+using Finaura.Api.ReportingEntities.Create;
+using Finaura.Api.ReportingPeriods.Create;
+using Finaura.Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-builder.Services.AddOpenApi();
+builder.Services.AddFinauraOpenApi();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -19,13 +21,19 @@ builder.Services.Configure<RouteHandlerOptions>(options =>
 
 builder.Services.AddApplication(builder.Configuration);
 
+builder.Services.AddFinauraAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseFinauraOpenApi();
 }
 
 app.UseHttpsRedirection();
@@ -36,5 +44,3 @@ app.MapCreateReportingPeriod();
 app.MapCreateReportingEntity();
 
 app.Run();
-
-public partial class Program;

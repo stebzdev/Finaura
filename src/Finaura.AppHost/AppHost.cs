@@ -8,14 +8,20 @@ var postgres = builder.AddPostgres("postgres", port: 5432)
 
 var finauraDb = postgres.AddDatabase("FinauraDb", "finaura");
 
+var keyclock = builder.AddKeycloak("keycloak", port: 8080)
+    .WithDataVolume();
+
 var api = builder.AddProject<Finaura_Api>("api")
     .WithReference(finauraDb)
-    .WaitFor(finauraDb);
+    .WithReference(keyclock)
+    .WaitFor(finauraDb).
+    WaitFor(keyclock);
 
 var migrations = api.AddEFMigrations("finaura-migrations")
     .WithMigrationsProject<Finaura_Application>()
     .RunDatabaseUpdateOnStart();
 
 api.WaitForCompletion(migrations);
+ 
 
 builder.Build().Run();
