@@ -1,1 +1,3 @@
-﻿public sealed record CreateReportingPeriodResponse(Guid Id);
+﻿namespace Finaura.Api.ReportingPeriods.Create;
+
+public sealed record CreateReportingPeriodResponse(Guid Id);

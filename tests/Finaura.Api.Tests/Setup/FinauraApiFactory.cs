@@ -1,6 +1,9 @@
-﻿using Microsoft.AspNetCore.Hosting;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Finaura.Api.Tests.Setup;
 
@@ -17,6 +20,19 @@ public sealed class FinauraApiFactory(PostgreSqlFixture postgresFixture) : WebAp
                 {
                     ["ConnectionStrings:FinauraDb"] = postgresFixture.ConnectionString
                 });
+        });
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = TestAuthDefaults.AuthenticationScheme;
+
+                    options.DefaultChallengeScheme = TestAuthDefaults.AuthenticationScheme;
+                })
+                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
+                    TestAuthDefaults.AuthenticationScheme,
+                    _ => { });
         });
     }
 }

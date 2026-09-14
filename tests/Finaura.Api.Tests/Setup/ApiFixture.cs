@@ -1,4 +1,8 @@
-﻿namespace Finaura.Api.Tests.Setup;
+﻿using Finaura.Application.Common.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Finaura.Api.Tests.Setup;
 
 public sealed class ApiFixture : IAsyncLifetime
 {
@@ -13,6 +17,12 @@ public sealed class ApiFixture : IAsyncLifetime
         await _postgres.InitializeAsync();
 
         Factory = new FinauraApiFactory(_postgres);
+
+        using var scope = Factory.Services.CreateScope();
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<FinauraDbContext>();
+
+        await dbContext.Database.MigrateAsync();
     }
 
     public async Task DisposeAsync()

@@ -1,5 +1,6 @@
 ﻿
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 
 namespace Finaura.Architecture.Tests;
@@ -20,4 +21,15 @@ internal static class TestAssemblies
       //  TestAssemblies.Infrastructure
     ];
 
+    internal static bool IsGeneratedFrameworkType(Type type)
+    {
+        return type.FullName?.Contains("OpenApiXmlCommentSupport_generated", StringComparison.Ordinal) == true;
+    }
+
+    internal static bool IsGeneratedType(Type type)
+    {
+        return type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)
+            || type.DeclaringType?.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false) == true
+            || type == typeof(Program);
+    }
 }

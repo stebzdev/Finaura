@@ -1,4 +1,4 @@
-﻿using Finaura.Api.Common.Results;
+﻿using Finaura.Api.Common.Http;
 using Finaura.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
