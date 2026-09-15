@@ -19,7 +19,7 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
         _dbContext.ReportingEntities.Add(reportingEntity);
         await _dbContext.SaveChangesAsync();
 
-        var command = new CreateReportingPeriodCommand(reportingEntity.Id, referenceYear, referenceMonth);
+        var command = new CreateReportingPeriodCommand(reportingEntity.Id, new ReferencePeriod(referenceYear, referenceMonth));
 
         var handler = new CreateReportingPeriodHandler(_dbContext);
 
@@ -30,8 +30,7 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
         var reportingPeriod = await _dbContext.ReportingPeriods.SingleAsync(x => x.Id == new ReportingPeriodId(result.Value.Id.Value));
 
         Assert.Equal(command.ReportingEntityId, reportingPeriod.ReportingEntityId);
-        Assert.Equal(command.ReferenceYear, reportingPeriod.ReferenceYear);
-        Assert.Equal(command.ReferenceMonth, reportingPeriod.ReferenceMonth);
+        Assert.Equal(command.ReferencePeriod, reportingPeriod.ReferencePeriod);
         Assert.Equal(ReportingStatus.Draft, reportingPeriod.Status);
     }
 
@@ -45,7 +44,7 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
         _dbContext.ReportingEntities.Add(reportingEntity);
         await _dbContext.SaveChangesAsync();
 
-        var command = new CreateReportingPeriodCommand(reportingEntity.Id, referenceYear, referenceMonth);
+        var command = new CreateReportingPeriodCommand(reportingEntity.Id, new ReferencePeriod(referenceYear, referenceMonth));
 
         var handler = new CreateReportingPeriodHandler(_dbContext);
 
@@ -60,7 +59,7 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
     [Fact]
     public async Task HandleAsync_WhenReportingEntityDoesNotExist_ShouldReturnFailure()
     {
-        var command = new CreateReportingPeriodCommand(ReportingEntityId.New(), 2026, 9);
+        var command = new CreateReportingPeriodCommand(ReportingEntityId.New(), new ReferencePeriod(2026, 9));
 
         var handler = new CreateReportingPeriodHandler(_dbContext);
 
@@ -69,4 +68,6 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
         Assert.True(result.IsFailure);
         Assert.Equal(CreateReportingPeriodErrors.ReportingEntityNotFound, result.Error);
     }
+
+
 }

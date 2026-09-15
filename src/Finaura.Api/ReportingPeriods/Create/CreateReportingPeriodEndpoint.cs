@@ -2,6 +2,7 @@
 using Finaura.Api.Common.Results;
 using Finaura.Application.ReportingPeriods.Create;
 using Finaura.Domain.ReportingEntities;
+using Finaura.Domain.ReportingPeriods;
 
 namespace Finaura.Api.ReportingPeriods.Create;
 
@@ -12,9 +13,8 @@ public static class CreateReportingPeriodEndpoint
         app.MapPost("api/reporting-periods", async (CreateReportingPeriodRequest request, CreateReportingPeriodHandler handler, CancellationToken cancellationToken) =>
         {
             var command = new CreateReportingPeriodCommand(
-                new ReportingEntityId( request.ReportingEntityId),
-                request.ReferenceYear,
-                request.ReferenceMonth);
+                new ReportingEntityId(request.ReportingEntityId),
+                new ReferencePeriod(request.ReferenceYear, request.ReferenceMonth));
 
             var result = await handler.HandleAsync(command, cancellationToken);
 

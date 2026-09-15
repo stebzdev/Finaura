@@ -23,11 +23,15 @@ public sealed class ReportingPeriodConfiguration : IEntityTypeConfiguration<Repo
                 id => id.Value,
                 value => new ReportingEntityId(value));
 
-        builder.Property(x => x.ReferenceYear)
-            .IsRequired();
+        builder.ComplexProperty(x => x.ReferencePeriod,
+            referencePeriod =>
+            {
+                referencePeriod.Property(x => x.Year)
+                    .HasColumnName("ReferenceYear");
 
-        builder.Property(x => x.ReferenceMonth)
-            .IsRequired();
+                referencePeriod.Property(x => x.Month)
+                    .HasColumnName("ReferenceMonth");
+            });
 
         builder.Property(x => x.Status)
             .HasConversion<string>()
@@ -38,12 +42,12 @@ public sealed class ReportingPeriodConfiguration : IEntityTypeConfiguration<Repo
             .HasForeignKey(x => x.ReportingEntityId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new
+      /*  builder.HasIndex(x => new
         {
             x.ReportingEntityId,
-            x.ReferenceYear,
-            x.ReferenceMonth
+            x.ReferencePeriod.Year,
+            x.ReferencePeriod.Month
         })
-        .IsUnique();
+        .IsUnique();*/
     }
 }

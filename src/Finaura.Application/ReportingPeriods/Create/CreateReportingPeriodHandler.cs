@@ -21,8 +21,8 @@ public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : I
 
         var alreadyExists = await dbContext.ReportingPeriods.AnyAsync(
             x => x.ReportingEntityId == command.ReportingEntityId &&
-                    x.ReferenceYear == command.ReferenceYear &&
-                    x.ReferenceMonth == command.ReferenceMonth,
+                 x.ReferencePeriod.Year == command.ReferencePeriod.Year &&
+                 x.ReferencePeriod.Month == command.ReferencePeriod.Month,
             cancellationToken);
 
         if (alreadyExists)
@@ -32,8 +32,7 @@ public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : I
 
         var reportingPeriod = ReportingPeriod.Create(
             command.ReportingEntityId,
-            command.ReferenceYear,
-            command.ReferenceMonth);
+            command.ReferencePeriod);
 
         dbContext.ReportingPeriods.Add(reportingPeriod);
         await dbContext.SaveChangesAsync(cancellationToken);

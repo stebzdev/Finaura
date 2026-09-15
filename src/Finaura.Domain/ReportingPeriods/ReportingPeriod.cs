@@ -9,9 +9,7 @@ public sealed class ReportingPeriod
 
     public ReportingEntityId ReportingEntityId { get; private set; }
 
-    public int ReferenceYear { get; private set; }
-
-    public int ReferenceMonth { get; private set; }
+    public ReferencePeriod ReferencePeriod { get; private set; }
 
     public ReportingStatus Status { get; private set; }
 
@@ -22,37 +20,24 @@ public sealed class ReportingPeriod
     private ReportingPeriod(
         ReportingPeriodId id,
         ReportingEntityId reportingEntityId,
-        int referenceYear,
-        int referenceMonth)
+        ReferencePeriod referencePeriod)
     {
         Id = id;
         ReportingEntityId = reportingEntityId;
-        ReferenceYear = referenceYear;
-        ReferenceMonth = referenceMonth;
+        ReferencePeriod = referencePeriod;
         Status = ReportingStatus.Draft;
     }
 
-    public static ReportingPeriod Create(ReportingEntityId reportingEntityId, int referenceYear, int referenceMonth)
+    public static ReportingPeriod Create(ReportingEntityId reportingEntityId, ReferencePeriod referencePeriod)
     {
         if (reportingEntityId.Value == Guid.Empty)
         {
             throw new DomainException("Reporting entity identifier cannot be empty.");
         }
 
-        if (referenceMonth is < 1 or > 12)
-        {
-            throw new DomainException("Reference month must be between 1 and 12.");
-        }
-
-        if (referenceYear <= 0)
-        {
-            throw new DomainException("Reference year must be greater than zero.");
-        }
-
         return new ReportingPeriod(
             ReportingPeriodId.New(),
             reportingEntityId,
-            referenceYear,
-            referenceMonth);
+            referencePeriod);
     }
 }
