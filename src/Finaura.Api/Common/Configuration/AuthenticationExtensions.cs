@@ -12,18 +12,18 @@ public static class AuthenticationExtensions
 
         services
              .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddKeycloakJwtBearer(
-                serviceName: "keycloak",
-                realm: realm,
-                options =>
-                {
-                    options.Audience = audience;
-
-                    if (environment.IsDevelopment())
-                    {
-                        options.RequireHttpsMetadata = false;
-                    }
-                });
+             .AddKeycloakJwtBearer(
+                 serviceName: "keycloak",
+                 realm: realm,
+                 options =>
+                 {
+                     options.Audience = audience;
+                 
+                     if (environment.IsDevelopment())
+                     {
+                         options.RequireHttpsMetadata = false;
+                     }
+                 });
 
         return services;
     }

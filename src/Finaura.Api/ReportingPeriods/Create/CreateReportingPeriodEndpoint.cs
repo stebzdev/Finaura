@@ -1,6 +1,7 @@
-﻿using Finaura.Application.ReportingPeriods.Create;
-using Finaura.Domain.ReportingEntities;
+﻿using Finaura.Api.Common.Authorization;
 using Finaura.Api.Common.Results;
+using Finaura.Application.ReportingPeriods.Create;
+using Finaura.Domain.ReportingEntities;
 
 namespace Finaura.Api.ReportingPeriods.Create;
 
@@ -28,6 +29,6 @@ public static class CreateReportingPeriodEndpoint
         })
         .WithName("CreateReportingPeriod")
         .WithTags("ReportingPeriods")
-        .RequireAuthorization();
+        .RequireAuthorization(AuthorizationPolicies.CanCreateReportingPeriod);
     }
 }

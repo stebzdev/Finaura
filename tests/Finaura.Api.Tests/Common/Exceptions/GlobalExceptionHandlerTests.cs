@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Finaura.Api.Common.Authorization;
 using Finaura.Api.Common.Exceptions;
 using Finaura.Api.Common.Http;
 using Finaura.Api.Tests.Setup;
@@ -22,7 +23,7 @@ public sealed class GlobalExceptionHandlerTests(ApiFixture fixture)
         var request = new HttpRequestMessage(
             HttpMethod.Post,
             "/api/reporting-entities")
-            .AuthenticateAsTestUser();
+            .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         request.Content = JsonContent.Create(new
         {

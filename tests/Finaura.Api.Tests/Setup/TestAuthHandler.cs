@@ -16,11 +16,18 @@ public sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions>
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(ClaimTypes.NameIdentifier, TestAuthDefaults.UserName),
-            new Claim(ClaimTypes.Name, "Test User")
+            new(ClaimTypes.NameIdentifier, TestAuthDefaults.UserName),
+            new(ClaimTypes.Name, "Test User")
         };
+
+        if (Request.Headers.TryGetValue(TestAuthDefaults.RolesHeader, out var roles))
+        {
+            claims.AddRange(roles.ToString()
+                                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                                .Select(role => new Claim(ClaimTypes.Role, role.Trim())));
+        }
 
         var identity = new ClaimsIdentity(claims, TestAuthDefaults.AuthenticationScheme);
 
@@ -36,5 +43,6 @@ internal static class TestAuthDefaults
 {
     internal const string AuthenticationScheme = "Test";
     internal const string UserHeader = "X-Test-User";
+    internal const string RolesHeader = "X-Test-Roles";
     internal const string UserName = "test-user";
 }

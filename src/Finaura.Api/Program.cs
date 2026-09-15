@@ -1,4 +1,5 @@
 using Finaura.Api.Common.Authentication;
+using Finaura.Api.Common.Configuration;
 using Finaura.Api.Common.Exceptions;
 using Finaura.Api.Common.Extensions;
 using Finaura.Api.ReportingEntities.Create;
@@ -22,7 +23,7 @@ builder.Services.Configure<RouteHandlerOptions>(options =>
 builder.Services.AddApplication(builder.Configuration);
 
 builder.Services.AddFinauraAuthentication(builder.Configuration, builder.Environment);
-builder.Services.AddAuthorization();
+builder.Services.AddFinauraAuthorization();
 
 var app = builder.Build();
 
