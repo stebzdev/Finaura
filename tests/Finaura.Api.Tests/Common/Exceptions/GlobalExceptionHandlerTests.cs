@@ -12,25 +12,25 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Finaura.Api.Tests.Common.Exceptions;
 
 [Collection(ApiTestCollection.Name)]
-public sealed class GlobalExceptionHandlerTests
+public sealed class GlobalExceptionHandlerTests(ApiFixture fixture)
 {
-    private readonly HttpClient _client;
-
-    public GlobalExceptionHandlerTests(ApiFixture fixture)
-    {
-        _client = fixture.Factory.CreateClient();
-    }
+    private readonly HttpClient _client = fixture.Factory.CreateClient();
 
     [Fact]
     public async Task DomainException_ShouldReturnBadRequest()
     {
-        var request = new
+        var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "/api/reporting-entities")
+            .AuthenticateAsTestUser();
+
+        request.Content = JsonContent.Create(new
         {
             Name = "Aurora Financial Group",
             Code = ""
-        };
+        });
 
-        var response = await _client.PostAsJsonAsync("/api/reporting-entities", request);
+        var response = await _client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 

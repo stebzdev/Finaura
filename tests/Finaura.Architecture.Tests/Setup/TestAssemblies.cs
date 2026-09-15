@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 
 
-namespace Finaura.Architecture.Tests;
+namespace Finaura.Architecture.Tests.Setup;
 
 internal static class TestAssemblies
 {

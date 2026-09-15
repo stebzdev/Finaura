@@ -1,4 +1,5 @@
-﻿using NetArchTest.Rules;
+﻿using Finaura.Architecture.Tests.Setup;
+using NetArchTest.Rules;
 
 namespace Finaura.Architecture.Tests;
 

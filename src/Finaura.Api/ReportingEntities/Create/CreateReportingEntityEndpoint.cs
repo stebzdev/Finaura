@@ -24,6 +24,7 @@ public static class CreateReportingEntityEndpoint
             return Results.Created($"/api/reporting-entities/{response.Id}", response);
         })
         .WithName("CreateReportingEntity")
-        .WithTags("ReportingEntities");
+        .WithTags("ReportingEntities")
+        .RequireAuthorization();
     }
 }

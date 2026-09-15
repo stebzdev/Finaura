@@ -1,5 +1,4 @@
-﻿using Finaura.Application.Common.Persistence;
-using Finaura.Application.ReportingPeriods.Create;
+﻿using Finaura.Application.ReportingPeriods.Create;
 using Finaura.Application.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
@@ -8,32 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Finaura.Application.Tests.ReportingPeriods.Create;
 
 [Collection(IntegrationTestCollection.Name)]
-public sealed class CreateReportingPeriodHandlerTests : IAsyncLifetime
+public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture) : ApplicationIntegrationTest(fixture)
 {
-    private readonly FinauraDbContext _dbContext;
-    private readonly PostgreSqlFixture _fixture;
-
-    public CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
-    {
-        _fixture = fixture;
-
-        var options = new DbContextOptionsBuilder<FinauraDbContext>()
-            .UseNpgsql(fixture.ConnectionString)
-            .Options;
-
-        _dbContext = new FinauraDbContext(options);
-    }
-
-    public async Task InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _dbContext.DisposeAsync();
-    }
-
     [Theory]
     [InlineData("Acme Bank", "ACME", 2026, 9)]
     [InlineData("Global Finance", "GLOBAL", 2025, 12)]

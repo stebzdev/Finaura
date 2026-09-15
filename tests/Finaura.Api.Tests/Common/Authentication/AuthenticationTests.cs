@@ -4,7 +4,8 @@ using Finaura.Api.Tests.Setup;
 
 namespace Finaura.Api.Tests.Common.Authentication;
 
-public sealed class AuthenticationTests(ApiFixture fixture) : IClassFixture<ApiFixture>
+[Collection(ApiTestCollection.Name)]
+public sealed class AuthenticationTests(ApiFixture fixture)
 {
     private readonly HttpClient _client = fixture.Factory.CreateClient();
 
