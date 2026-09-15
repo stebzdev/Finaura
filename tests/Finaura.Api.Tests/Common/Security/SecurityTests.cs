@@ -7,10 +7,8 @@ using Finaura.Api.Tests.Setup;
 namespace Finaura.Api.Tests.Common.Security;
 
 [Collection(ApiTestCollection.Name)]
-public sealed class SecurityTests(ApiFixture fixture)
+public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixture)
 {
-    private readonly HttpClient _client = fixture.Factory.CreateClient();
-
     [Fact]
     public async Task ProtectedEndpoint_WithoutAuthentication_ShouldReturnUnauthorized()
     {

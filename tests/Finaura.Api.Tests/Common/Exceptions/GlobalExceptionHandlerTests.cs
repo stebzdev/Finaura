@@ -13,10 +13,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Finaura.Api.Tests.Common.Exceptions;
 
 [Collection(ApiTestCollection.Name)]
-public sealed class GlobalExceptionHandlerTests(ApiFixture fixture)
+public sealed class GlobalExceptionHandlerTests(ApiFixture fixture) : ApiIntegrationTest(fixture)
 {
-    private readonly HttpClient _client = fixture.Factory.CreateClient();
-
     [Fact]
     public async Task DomainException_ShouldReturnBadRequest()
     {
