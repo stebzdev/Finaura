@@ -1,10 +1,10 @@
 # Finaura
 
-Finaura is a portfolio project built with .NET.
+Finaura is a portfolio project built with .NET that simulates a financial reporting platform.
 
-The project simulates a financial reporting platform where users can import financial positions, validate data, review errors and approve a report before submission.
+The platform is designed around a reporting workflow where users manage reporting entities and reporting periods, import financial positions, validate data, review errors, approve reports and submit them.
 
-The main goal is to demonstrate practical, production-oriented .NET development through a realistic business scenario.
+The project is developed as a production-oriented backend application, with a strong focus on domain modelling, architecture, automated testing, security and maintainability.
 
 > All companies, financial data, business rules and workflows used in this project are fictional.
 
@@ -12,19 +12,51 @@ The main goal is to demonstrate practical, production-oriented .NET development 
 
 Finaura aims to demonstrate:
 
-- Domain modelling
-- Business rule validation
+- Domain-driven modelling with entities and value objects
+- Clean Architecture combined with Vertical Slice Architecture
 - ASP.NET Core API development
-- Entity Framework Core
-- Automated testing
-- Clear separation of responsibilities
-- Error handling
+- Entity Framework Core with PostgreSQL
+- Authentication and policy-based authorization
+- OAuth 2.0 and OpenID Connect integration with Keycloak
+- Automated unit, integration and architecture testing
+- Consistent error handling using Problem Details
+- Local development orchestration with .NET Aspire
 - External service integration
-- Continuous integration
+- Continuous integration and production-oriented development practices
 
-The project will be developed incrementally, introducing new technologies only when they provide a concrete benefit.
+The project is developed incrementally, introducing new technologies and architectural patterns only when they provide a concrete benefit.
+
+## Current status
+
+The project foundation and the first reporting use cases are currently implemented.
+
+The application currently includes:
+
+- Clean Architecture combined with Vertical Slice Architecture
+- `ReportingEntity` and `ReportingPeriod` domain models
+- Strongly typed identifiers and domain value objects, including `ReferencePeriod`
+- PostgreSQL persistence with Entity Framework Core
+- Database migrations
+- Reporting entity creation
+- Reporting period creation
+- Duplicate reporting entity and reporting period protection
+- Consistent error handling using Problem Details
+- Keycloak authentication using OAuth 2.0 and OpenID Connect
+- JWT Bearer authentication for the API
+- Role-based and policy-based authorization
+- `Admin`, `Reviewer` and `User` application roles
+- Local development orchestration with .NET Aspire
+- PostgreSQL and Keycloak containers managed through Aspire
+- Domain unit tests
+- Application integration tests using Testcontainers and Respawn
+- API integration tests covering endpoints, authentication and authorization
+- Architecture tests enforcing project dependency and structural rules
+
+The import, validation, approval and submission workflows described below are planned and will be implemented incrementally.
 
 ## Core workflow
+
+The following workflow describes the target business process for Finaura. Some steps are already implemented, while the remaining capabilities will be introduced incrementally.
 
 The Finaura workflow is based on a `ReportingPeriod`, which represents the reporting process for a specific reporting entity and reference period.
 
@@ -46,21 +78,11 @@ Example request:
 }
 ```
 
-The API creates the reporting period and returns its identifier:
-
-```json
-{
-  "id": "54f8aac4-778f-41fd-9a91-f91321e664e4",
-  "reportingEntityId": "2fac9769-13e7-4c19-9d57-07117130e9b5",
-  "referenceYear": 2026,
-  "referenceMonth": 6,
-  "status": "Draft"
-}
-```
-
-The returned GUID is used by the client for all subsequent operations on the reporting period.
+The API creates the reporting period and returns its identifier.
 
 A newly created reporting period always starts in the `Draft` state.
+
+The same reporting period identifier is used for all subsequent operations.
 
 ### 2. Upload the first Excel file
 
@@ -198,13 +220,13 @@ Create reporting period
           |
           | Validate
           v
-  +------------------+
-  |                  |
-  v                  v
+   +------------------+
+   |                  |
+   v                  v
 ValidationFailed   Validated
-  |                  |
-  | Upload Excel v2  | Upload Excel v2
-  +------------------+
+   |                  |
+   | Upload Excel v2  | Upload Excel v2
+   +------------------+
           |
           v
        Imported
@@ -222,7 +244,7 @@ ValidationFailed   Validated
        Submitted
 ```
 
-The same `ReportingPeriod` GUID is used throughout the entire workflow.
+The same `ReportingPeriod` identifier is used throughout the entire workflow.
 
 Each new Excel file creates a new import version within the same reporting period until the report is approved.
 
@@ -239,27 +261,6 @@ Approved
 Submitted
 ```
 
-Example workflow:
-
-```text
-Draft
-  |
-  v
-Imported
-  |
-  v
-ValidationFailed
-  |
-  v
-Validated
-  |
-  v
-Approved
-  |
-  v
-Submitted
-```
-
 Some example business rules are:
 
 - A new report starts in the `Draft` state
@@ -271,122 +272,151 @@ Some example business rules are:
 
 ## Architecture
 
-Finaura will initially be developed as a modular monolith divided into four main projects:
+Finaura is structured as a modular monolith using Clean Architecture principles combined with Vertical Slice Architecture.
+
+The solution is organized into the following projects:
 
 ```text
 src/
 ├── Finaura.Api
 ├── Finaura.Application
 ├── Finaura.Domain
-└── Finaura.Infrastructure
+├── Finaura.Infrastructure
+├── Finaura.AppHost
+└── Finaura.ServiceDefaults
 
 tests/
 ├── Finaura.Domain.Tests
-└── Finaura.IntegrationTests
+├── Finaura.Application.Tests
+├── Finaura.Architecture.Tests
+└── Finaura.Api.Tests
 ```
+
+Clean Architecture defines the dependency boundaries between the main application layers, while Vertical Slice Architecture is used inside the Application layer to organize code around individual use cases.
+
+For example:
+
+```text
+Finaura.Application/
+├── Common/
+│   ├── CQRS/
+│   └── Persistence/
+│
+├── ReportingEntities/
+│   └── Create/
+│
+└── ReportingPeriods/
+    └── Create/
+```
+
+Each feature contains the application code required to implement a specific use case rather than being organized globally by technical responsibility.
+
+Finaura intentionally does not use MediatR. Commands, queries and their handlers are implemented directly in the Application layer and invoked explicitly by the API.
+
+Entity Framework Core is also used directly by application handlers rather than being hidden behind generic repository or unit of work abstractions.
 
 ### Finaura.Domain
 
-The Domain project contains the core business model.
+The Domain project contains the core business model and business rules.
 
 It includes:
 
 - Entities
 - Value objects
-- Business rules
+- Strongly typed identifiers
 - Domain exceptions
-- Domain events
+- Domain business rules
+- Domain events when required by implemented features
 
-The Domain project does not depend on Entity Framework Core or other infrastructure technologies.
+The current domain includes concepts such as `ReportingEntity`, `ReportingPeriod` and `ReferencePeriod`.
+
+The Domain project has no dependency on Entity Framework Core, ASP.NET Core or infrastructure technologies.
 
 ### Finaura.Application
 
-The Application project contains the application use cases and persistence logic.
+The Application project contains the application use cases and database persistence logic.
 
-It includes:
+Features are organized as vertical slices. Each slice contains the commands, queries, handlers and result models required by a specific use case.
 
-- Commands and queries
-- Application services
-- Use case handlers
+The project also contains:
+
 - Entity Framework Core
 - `FinauraDbContext`
 - Entity configurations
 - Database migrations
-- Transaction management
 - Query projections
+- Transaction management when required
+- Shared application abstractions
 
-Entity Framework Core is used directly inside the Application project.
+Entity Framework Core is used directly inside application handlers.
 
-This decision avoids unnecessary repository abstractions and allows application use cases to use LINQ queries, projections, change tracking and transactions directly.
+This avoids unnecessary repository abstractions and allows use cases to take advantage of LINQ queries, projections, change tracking and transactions directly.
 
-Example structure:
-
-```text
-Finaura.Application/
-├── Common/
-│   └── Persistence/
-│       ├── FinauraDbContext.cs
-│       ├── Configurations/
-│       └── Migrations/
-│
-└── ReportingPeriods/
-    ├── Create/
-    ├── GetById/
-    ├── Validate/
-    ├── Approve/
-    └── Submit/
-```
-
-The `DbContext` must only be used inside the Application layer and must not be accessed directly by API controllers.
+The `DbContext` is confined to the Application layer and is not accessed directly by API endpoints.
 
 ### Finaura.Infrastructure
 
-The Infrastructure project contains implementations for external systems and technical services that are not part of the core database access.
+The Infrastructure project contains implementations for external systems and technical services outside the core database persistence.
 
 It may include:
 
 - File storage
 - Email services
 - External APIs
-- Authentication providers
+- Authentication provider integrations
 - Background processing
 - Message queues
 - Document generation
-- System clock implementation
+- System clock implementations
 
-Interfaces required by the application are defined in `Finaura.Application`, while their implementations are placed in `Finaura.Infrastructure`.
+Abstractions required by application use cases are defined in `Finaura.Application`, while their infrastructure-specific implementations are placed in `Finaura.Infrastructure`.
 
-Example:
-
-```text
-Finaura.Application
-└── Abstractions/
-    └── IFileStorage.cs
-
-Finaura.Infrastructure
-└── FileStorage/
-    └── LocalFileStorage.cs
-```
+Database persistence is intentionally not implemented in this project. Entity Framework Core and `FinauraDbContext` belong to `Finaura.Application`, where they can be used directly by application handlers.
 
 ### Finaura.Api
 
-The API project is the application entry point.
+The API project is the HTTP entry point of the application.
 
 It includes:
 
-- HTTP endpoints
-- Controllers
-- Request and response models
+- ASP.NET Core endpoints
+- Request and response contracts
 - Dependency injection configuration
-- Authentication configuration
+- JWT Bearer authentication
+- Policy-based authorization
 - OpenAPI documentation
-- Error response mapping
+- Problem Details error responses
+- Global exception handling
 
-API controllers should remain thin and delegate business operations to the Application layer.
+API endpoints remain thin and delegate business operations to handlers in the Application layer.
+
+External request models use transport-friendly primitive types, while API endpoints map them to the corresponding domain and application types before invoking a use case.
+
+### Finaura.AppHost
+
+The AppHost project uses .NET Aspire to orchestrate the local development environment.
+
+It currently coordinates:
+
+- Finaura API
+- PostgreSQL
+- pgAdmin
+- Keycloak
+- Entity Framework Core database migrations
+
+Aspire manages service discovery, connection strings and startup dependencies between the application resources.
+
+Database migrations are automatically applied during application startup before the API begins handling requests.
+
+### Finaura.ServiceDefaults
+
+The ServiceDefaults project contains shared .NET Aspire service configuration used by application projects.
+
+It provides common defaults for cross-cutting concerns such as service discovery, resilience, health checks and telemetry configuration.
 
 ## Project dependencies
 
-The intended dependency direction is:
+The core application follows the dependency direction defined by Clean Architecture:
 
 ```text
 Finaura.Api ------------> Finaura.Application
@@ -404,92 +434,67 @@ Finaura.Domain ---------> Finaura.Infrastructure
 Finaura.Application ----> Finaura.Infrastructure
 ```
 
-This keeps the Domain independent and prevents circular dependencies.
+This keeps the Domain independent and ensures that application use cases do not depend on infrastructure implementations.
+
+`Finaura.AppHost` is responsible for local orchestration and references the projects and resources required to compose the application.
+
+`Finaura.ServiceDefaults` provides shared Aspire configuration and is not part of the core Clean Architecture dependency flow.
+
+Architecture tests automatically verify important dependency and structural rules.
 
 ## Persistence approach
 
-Finaura does not initially use generic repository or unit of work abstractions.
+Finaura uses Entity Framework Core directly inside the Application layer and does not introduce generic repository or unit of work abstractions.
 
-Entity Framework Core already provides:
+Entity Framework Core already provides the main persistence capabilities required by the application:
 
 - Change tracking
 - Identity map
-- Query composition
+- LINQ query composition
 - Transaction support
 - Unit of work behaviour through `DbContext`
-- Collection access through `DbSet<T>`
+- Entity collection access through `DbSet<T>`
 
-Application handlers can therefore use `FinauraDbContext` directly.
+Application handlers therefore use `FinauraDbContext` directly.
 
-Example:
+Commands can load and modify domain entities through the `DbContext`, while queries can use direct projections and `AsNoTracking()` when full domain entities are not required.
 
-```csharp
-public sealed class CreateReportingPeriodHandler
-{
-    private readonly FinauraDbContext _dbContext;
+PostgreSQL is used as the relational database, with Entity Framework Core migrations managing schema evolution.
 
-    public CreateReportingPeriodHandler(
-        FinauraDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
+Integration tests run against real PostgreSQL instances using Testcontainers rather than mocking Entity Framework Core.
 
-    public async Task<Guid> Handle(
-        CreateReportingPeriodCommand command,
-        CancellationToken cancellationToken)
-    {
-        var reportingPeriod = ReportingPeriod.Create(
-            command.CompanyName,
-            command.ReferenceDate);
+## Technology stack
 
-        _dbContext.ReportingPeriods.Add(reportingPeriod);
+Finaura currently uses:
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        return reportingPeriod.Id;
-    }
-}
-```
-
-Queries can use direct projections without loading complete domain entities when they are not required:
-
-```csharp
-var result = await _dbContext.ReportingPeriods
-    .AsNoTracking()
-    .Where(report => report.Id == request.Id)
-    .Select(report => new ReportingPeriodResponse(
-        report.Id,
-        report.CompanyName,
-        report.ReferenceDate,
-        report.Status))
-    .SingleOrDefaultAsync(cancellationToken);
-```
-
-## Planned technology stack
-
-- .NET
+- .NET 10
 - ASP.NET Core
 - Entity Framework Core
 - PostgreSQL
+- .NET Aspire
+- Keycloak
+- OAuth 2.0 and OpenID Connect
+- JWT Bearer authentication
 - OpenAPI
 - xUnit
 - Testcontainers
+- Respawn
+- NetArchTest
 - Docker
-- GitHub Actions
 
-Additional technologies may be introduced later:
+Additional technologies may be introduced as the project evolves:
 
 - OpenTelemetry
-- .NET Aspire
 - Background workers
 - Message queues
-- Authentication and authorization
+- Structured logging
+- GitHub Actions
 
-Technologies will be added only when required by an implemented feature.
+Technologies and architectural patterns are introduced only when they provide a concrete benefit to an implemented feature.
 
-## Initial validation rules
+## Planned validation rules
 
-The first validation rules may include:
+The initial validation workflow may include rules such as:
 
 | Rule                                    | Severity |
 | --------------------------------------- | -------- |
@@ -515,41 +520,78 @@ A report cannot be approved while validation results contain blocking errors.
 
 ## Testing strategy
 
-Finaura will include different types of automated tests.
+Automated testing is a core part of Finaura and is divided into separate test projects according to responsibility.
 
 ### Domain tests
 
-Domain tests verify business behaviour without accessing the database.
+`Finaura.Domain.Tests` contains fast unit tests for domain behaviour and invariants.
 
-Examples:
+These tests do not access the database or external infrastructure.
+
+Examples include:
 
 - A new reporting period starts in the `Draft` state
-- A report cannot be approved when blocking errors exist
-- A submitted report cannot be modified
-- A report cannot be submitted before approval
+- Invalid reference periods cannot be created
+- Reporting entity codes cannot be empty
+- Domain objects enforce their own invariants
 
-### Integration tests
+### Application integration tests
 
-Integration tests verify the complete application flow using a real PostgreSQL database.
+`Finaura.Application.Tests` verifies application use cases and persistence against a real PostgreSQL database.
 
-They will cover:
+The tests use:
 
-- API endpoints
-- Entity Framework Core mappings
-- Database persistence
-- Transactions
-- Validation workflows
-- Concurrency conflicts
-- Error responses
+- Testcontainers to create an isolated PostgreSQL instance
+- Entity Framework Core migrations to create the database schema
+- Respawn to reset database state between tests
 
-Entity Framework Core should not be mocked. Integration tests will use a real database instance through Testcontainers.
+Entity Framework Core is not mocked.
 
-## Planned API endpoints
+These tests cover application handlers, database mappings, persistence rules and database constraints.
 
-The first API endpoints may include:
+### API integration tests
+
+`Finaura.Api.Tests` verifies the application through its HTTP boundary.
+
+The tests run the ASP.NET Core application using a test host and cover:
+
+- HTTP endpoints
+- Request and response contracts
+- Problem Details error responses
+- Authentication
+- Authorization policies
+- Persistence through the complete API flow
+
+Authentication is replaced by a dedicated test authentication scheme, allowing authorization behaviour to be tested independently from Keycloak.
+
+PostgreSQL still runs as a real Testcontainers database.
+
+### Architecture tests
+
+`Finaura.Architecture.Tests` verifies architectural and structural rules automatically.
+
+These tests help enforce constraints such as:
+
+- Allowed project dependencies
+- Domain independence
+- Namespace conventions
+- Type and naming conventions
+- Structural rules
+
+This makes architectural boundaries executable rather than relying only on documentation and developer discipline.
+
+## API endpoints
+
+### Implemented
 
 ```http
+POST /api/reporting-entities
 POST /api/reporting-periods
+```
+
+### Planned
+
+```http
 GET  /api/reporting-periods/{id}
 
 POST /api/reporting-periods/{id}/imports
@@ -558,74 +600,97 @@ POST /api/reporting-periods/{id}/approve
 POST /api/reporting-periods/{id}/submit
 ```
 
-The API will return consistent error responses using the Problem Details format.
+The API uses consistent Problem Details responses for application and domain errors.
 
-## Initial roadmap
+Protected endpoints use policy-based authorization based on the authenticated user's application roles.
+
+## Roadmap
 
 ### Phase 1 — Project foundation
 
 - [x] Create the GitHub repository
-- [x] Add the initial README
-- [ ] Create the .NET solution
-- [ ] Create the initial project structure
-- [ ] Configure project dependencies
-- [ ] Add shared build configuration
+- [x] Create the .NET solution
+- [x] Define the project structure
+- [x] Configure Clean Architecture dependencies
+- [x] Add shared build configuration
+- [x] Add architecture tests
+- [x] Add .NET Aspire for local orchestration
 
-### Phase 2 — Domain model
+### Phase 2 — Core domain model
 
-- [ ] Model `ReportingPeriod`
-- [ ] Model `ReportingStatus`
-- [ ] Implement status transitions
-- [ ] Add domain exceptions
-- [ ] Add the first domain unit tests
+- [x] Model `ReportingEntity`
+- [x] Model `ReportingPeriod`
+- [x] Model `ReportingStatus`
+- [x] Introduce strongly typed identifiers
+- [x] Introduce domain value objects
+- [x] Model `ReferencePeriod`
+- [x] Add domain exceptions
+- [x] Add domain unit tests
+- [ ] Implement reporting status transitions
 
 ### Phase 3 — Persistence
 
-- [ ] Add Entity Framework Core to `Finaura.Application`
-- [ ] Create `FinauraDbContext`
-- [ ] Configure PostgreSQL
-- [ ] Add entity configurations
-- [ ] Create the first database migration
-- [ ] Add integration tests
+- [x] Add Entity Framework Core
+- [x] Create `FinauraDbContext`
+- [x] Configure PostgreSQL
+- [x] Add entity configurations
+- [x] Add database migrations
+- [x] Add application integration tests
+- [x] Use Testcontainers for PostgreSQL integration tests
+- [x] Use Respawn for database isolation
+- [ ] Add optimistic concurrency
 
-### Phase 4 — API
+### Phase 4 — API and security
 
-- [ ] Create reporting period endpoints
-- [ ] Add request validation
-- [ ] Add Problem Details error handling
-- [ ] Add OpenAPI documentation
+- [x] Create reporting entity endpoint
+- [x] Create reporting period endpoint
+- [x] Add Problem Details error handling
+- [x] Add global exception handling
+- [x] Add OpenAPI documentation
+- [x] Integrate Keycloak
+- [x] Add JWT Bearer authentication
+- [x] Add role-based and policy-based authorization
+- [x] Add API integration tests
+- [x] Add authentication and authorization tests
+- [ ] Add reporting period query endpoints
 
 ### Phase 5 — Import and validation
 
-- [ ] Implement CSV import
+- [ ] Implement Excel import
+- [ ] Add versioned imports
+- [ ] Store original imported files
 - [ ] Model financial positions
 - [ ] Implement validation rules
 - [ ] Store validation results
+- [ ] Support corrected import versions
 - [ ] Prevent invalid report approvals
 
-### Phase 6 — Approval workflow
+### Phase 6 — Approval and submission
 
-- [ ] Add report approval
-- [ ] Add report submission
-- [ ] Add user roles
+- [ ] Implement report approval
+- [ ] Implement report submission
+- [ ] Enforce workflow state transitions
 - [ ] Enforce separation of duties
-- [ ] Add authorization tests
+- [ ] Add workflow authorization policies
+- [ ] Add audit tracking
 
 ### Phase 7 — Production-oriented features
 
-- [ ] Add optimistic concurrency
-- [ ] Add audit tracking
 - [ ] Add structured logging
-- [ ] Add background processing
-- [ ] Add Docker support
+- [ ] Add application observability with OpenTelemetry
+- [ ] Add background processing where required
+- [ ] Containerize the Finaura API
 - [ ] Add GitHub Actions
+- [ ] Add additional resilience mechanisms where required
 - [ ] Publish the first release
 
 ## Project status
 
-Finaura is currently under development.
+Finaura is actively under development.
 
-The first milestone focuses on creating the solution structure and modelling the core reporting domain through automated tests.
+The project foundation, core reporting entities, PostgreSQL persistence, authentication, authorization and the first API use cases are implemented and covered by automated tests.
+
+The next development milestone focuses on the import and validation workflow, starting with versioned Excel imports and financial position modelling.
 
 ## Disclaimer
 
