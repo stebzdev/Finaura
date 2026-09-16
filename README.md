@@ -4,7 +4,7 @@ Finaura is a portfolio project built with .NET that simulates a financial report
 
 The platform is designed around a reporting workflow where users manage reporting entities and reporting periods, import financial positions, validate data, review errors, approve reports and submit them.
 
-The project is developed as a production-oriented backend application, with a strong focus on domain modelling, architecture, automated testing, security and maintainability.
+The project is developed as a production-oriented backend application, with a strong focus on domain modelling, architecture, automated testing, security, caching, observability and maintainability.
 
 > All companies, financial data, business rules and workflows used in this project are fictional.
 
@@ -14,10 +14,11 @@ Finaura aims to demonstrate:
 
 - Domain-driven modelling with entities and value objects
 - Clean Architecture combined with Vertical Slice Architecture
-- ASP.NET Core API development
+- ASP.NET Core Minimal API development
 - Entity Framework Core with PostgreSQL
 - Authentication and policy-based authorization
 - OAuth 2.0 and OpenID Connect integration with Keycloak
+- Distributed and in-memory caching
 - Automated unit, integration and architecture testing
 - Consistent error handling using Problem Details
 - Local development orchestration with .NET Aspire
@@ -37,20 +38,29 @@ The application currently includes:
 - Strongly typed identifiers and domain value objects, including `ReferencePeriod`
 - PostgreSQL persistence with Entity Framework Core
 - Database migrations
-- Reporting entity creation
+- Reporting entity creation and retrieval
 - Reporting period creation
 - Duplicate reporting entity and reporting period protection
-- Consistent error handling using Problem Details
+- Consistent application errors using a Result pattern
+- Problem Details HTTP error responses
+- Global exception handling
 - Keycloak authentication using OAuth 2.0 and OpenID Connect
 - JWT Bearer authentication for the API
 - Role-based and policy-based authorization
 - `Admin`, `Reviewer` and `User` application roles
+- HybridCache with local in-memory caching and Redis distributed caching
+- Cache-aside retrieval of reporting entities
 - Local development orchestration with .NET Aspire
-- PostgreSQL and Keycloak containers managed through Aspire
+- PostgreSQL, Redis and Keycloak resources managed through Aspire
+- Automated Entity Framework Core database migrations
+- OpenAPI documentation
+- Scalar API documentation
+- Central Package Management
 - Domain unit tests
 - Application integration tests using Testcontainers and Respawn
 - API integration tests covering endpoints, authentication and authorization
 - Architecture tests enforcing project dependency and structural rules
+- Static code analysis with SonarQube Cloud
 
 The import, validation, approval and submission workflows described below are planned and will be implemented incrementally.
 
@@ -92,14 +102,14 @@ The client uploads an Excel file containing the financial positions:
 POST /api/reporting-periods/{reportingPeriodId}/imports
 ```
 
-The system:
+The system will:
 
-- stores the original Excel file;
-- creates a new import record;
-- reads the rows contained in the file;
-- writes the imported financial positions to the database;
-- marks the new import as the current version;
-- moves the reporting period to the `Imported` state.
+- store the original Excel file;
+- create a new import record;
+- read the rows contained in the file;
+- write the imported financial positions to the database;
+- mark the new import as the current version;
+- move the reporting period to the `Imported` state.
 
 The first uploaded file creates import version `1`.
 
@@ -160,7 +170,6 @@ A new Excel file can be uploaded while the reporting period is in one of the fol
 Draft
 Imported
 ValidationFailed
-ChangesRequested
 Validated
 ```
 
@@ -174,7 +183,7 @@ A validated reporting period can be approved:
 POST /api/reporting-periods/{reportingPeriodId}/approve
 ```
 
-Before approval, the system verifies that:
+Before approval, the system will verify that:
 
 - the reporting period is in the `Validated` state;
 - no blocking validation errors exist;
@@ -300,10 +309,12 @@ For example:
 Finaura.Application/
 ├── Common/
 │   ├── CQRS/
+│   ├── Caching/
 │   └── Persistence/
 │
 ├── ReportingEntities/
-│   └── Create/
+│   ├── Create/
+│   └── GetById/
 │
 └── ReportingPeriods/
     └── Create/
@@ -344,7 +355,9 @@ The project also contains:
 - `FinauraDbContext`
 - Entity configurations
 - Database migrations
-- Query projections
+- Query logic
+- HybridCache integration
+- Cache serialization configuration
 - Transaction management when required
 - Shared application abstractions
 
@@ -354,11 +367,15 @@ This avoids unnecessary repository abstractions and allows use cases to take adv
 
 The `DbContext` is confined to the Application layer and is not accessed directly by API endpoints.
 
+HybridCache is also used directly by application handlers when caching provides a concrete benefit, without introducing a generic cache abstraction that would merely wrap the framework API.
+
 ### Finaura.Infrastructure
 
 The Infrastructure project contains implementations for external systems and technical services outside the core database persistence.
 
-It may include:
+It currently configures Redis as the distributed cache implementation used by HybridCache.
+
+It may also include:
 
 - File storage
 - Email services
@@ -379,18 +396,19 @@ The API project is the HTTP entry point of the application.
 
 It includes:
 
-- ASP.NET Core endpoints
+- ASP.NET Core Minimal API endpoints
 - Request and response contracts
-- Dependency injection configuration
+- Dependency injection composition
 - JWT Bearer authentication
 - Policy-based authorization
 - OpenAPI documentation
+- Scalar API documentation
 - Problem Details error responses
 - Global exception handling
 
 API endpoints remain thin and delegate business operations to handlers in the Application layer.
 
-External request models use transport-friendly primitive types, while API endpoints map them to the corresponding domain and application types before invoking a use case.
+External request and response models use transport-friendly primitive types, while API endpoints map them to the corresponding domain and application types.
 
 ### Finaura.AppHost
 
@@ -401,10 +419,11 @@ It currently coordinates:
 - Finaura API
 - PostgreSQL
 - pgAdmin
+- Redis
 - Keycloak
 - Entity Framework Core database migrations
 
-Aspire manages service discovery, connection strings and startup dependencies between the application resources.
+Aspire manages service discovery, connection strings and startup dependencies between application resources.
 
 Database migrations are automatically applied during application startup before the API begins handling requests.
 
@@ -457,29 +476,172 @@ Entity Framework Core already provides the main persistence capabilities require
 
 Application handlers therefore use `FinauraDbContext` directly.
 
-Commands can load and modify domain entities through the `DbContext`, while queries can use direct projections and `AsNoTracking()` when full domain entities are not required.
+Commands can load and modify domain entities through the `DbContext`, while queries can use `AsNoTracking()` when change tracking is not required.
 
 PostgreSQL is used as the relational database, with Entity Framework Core migrations managing schema evolution.
 
 Integration tests run against real PostgreSQL instances using Testcontainers rather than mocking Entity Framework Core.
+
+## Caching
+
+Finaura uses `HybridCache` for use cases where cached reads provide a concrete benefit.
+
+The current implementation applies a cache-aside strategy when retrieving a reporting entity:
+
+```text
+GET /api/reporting-entities/{id}
+              |
+              v
+         HybridCache
+          /       \
+         /         \
+ L1 Memory       L2 Redis
+         \         /
+          \       /
+          PostgreSQL
+```
+
+The cache currently uses:
+
+- **L1 local memory cache:** 5 minutes
+- **L2 Redis distributed cache:** 30 minutes
+
+The local cache provides fast access within an individual API instance, while Redis provides a shared cache that can be reused across multiple application instances.
+
+Application handlers depend on `HybridCache` rather than Redis directly. Redis is registered by the Infrastructure layer as the distributed cache implementation.
+
+This keeps the Application layer independent from the specific distributed cache technology.
+
+Domain value objects used in cached application models are explicitly serialized so that their invariants and strongly typed representation can be preserved across cache serialization boundaries.
+
+Cache entries are considered disposable and can always be rebuilt from PostgreSQL.
+
+Future update operations will invalidate affected cache entries explicitly rather than relying only on expiration.
+
+## Local development with .NET Aspire
+
+Finaura uses .NET Aspire to compose and run the complete local development environment.
+
+The AppHost currently starts and coordinates:
+
+```text
+Finaura API
+    |
+    +---- PostgreSQL
+    |        |
+    |        +---- FinauraDb
+    |        +---- pgAdmin
+    |
+    +---- Redis
+    |
+    +---- Keycloak
+    |
+    +---- EF Core migrations
+```
+
+The API receives resource connection information through Aspire references rather than requiring local infrastructure addresses to be hard-coded in application configuration.
+
+For example, Redis is exposed to the application using the logical connection string name:
+
+```text
+cache
+```
+
+The same logical configuration can be supplied through environment variables or secrets when running outside Aspire.
+
+Database migrations run as part of the Aspire startup orchestration and complete before the API begins handling requests.
+
+### Aspire dashboard
+
+The Aspire dashboard provides a single view of the resources that compose the local environment, including their status, endpoints, logs, traces and health information.
+
+![Finaura .NET Aspire dashboard](docs/images/aspire-dashboard.png)
+
+## Error handling
+
+Expected application failures are represented using a Result pattern rather than exceptions.
+
+Application errors distinguish categories such as:
+
+- Validation
+- Not found
+- Conflict
+
+The API translates these errors into consistent Problem Details HTTP responses.
+
+For example:
+
+```text
+Application Result
+       |
+       +---- Validation ----> 400 Bad Request
+       |
+       +---- NotFound ------> 404 Not Found
+       |
+       +---- Conflict ------> 409 Conflict
+```
+
+Domain exceptions represent violations of domain invariants and are handled centrally by the API.
+
+Unexpected exceptions are converted into generic `500 Internal Server Error` Problem Details responses without exposing implementation details.
+
+## Security
+
+Finaura uses Keycloak as its external identity provider.
+
+Authentication is based on OAuth 2.0 / OpenID Connect and JWT Bearer tokens.
+
+The application currently defines the following roles:
+
+```text
+Admin
+Reviewer
+User
+```
+
+Authorization policies are applied directly to API endpoints.
+
+For example, reporting entity creation is restricted to administrators, while reporting entity retrieval requires an authenticated user without requiring a specific role.
+
+This separates authentication concerns from application authorization rules and keeps identity management outside the core application.
+
+## API documentation
+
+Finaura exposes OpenAPI metadata for its HTTP API.
+
+Scalar provides an interactive interface for exploring and testing the available endpoints during development.
+
+API documentation is generated from the application's actual endpoint definitions rather than maintained as a separate manual API specification.
+
+## Central Package Management
+
+NuGet package versions are managed centrally using `Directory.Packages.props`.
+
+Individual project files declare their package dependencies without repeating package versions, while the solution-level configuration defines the versions used across the repository.
+
+This keeps dependency versions consistent and makes package upgrades easier to review and maintain.
 
 ## Technology stack
 
 Finaura currently uses:
 
 - .NET 10
-- ASP.NET Core
+- ASP.NET Core Minimal APIs
 - Entity Framework Core
 - PostgreSQL
+- HybridCache
+- Redis
 - .NET Aspire
 - Keycloak
 - OAuth 2.0 and OpenID Connect
 - JWT Bearer authentication
 - OpenAPI
+- Scalar
 - xUnit
 - Testcontainers
 - Respawn
 - NetArchTest
+- SonarQube Cloud
 - Docker
 
 Additional technologies may be introduced as the project evolves:
@@ -544,10 +706,13 @@ The tests use:
 - Testcontainers to create an isolated PostgreSQL instance
 - Entity Framework Core migrations to create the database schema
 - Respawn to reset database state between tests
+- HybridCache test configuration for cached application queries
 
 Entity Framework Core is not mocked.
 
-These tests cover application handlers, database mappings, persistence rules and database constraints.
+These tests cover application handlers, database mappings, persistence rules, database constraints and cache-aside behaviour.
+
+Caching tests also verify that strongly typed domain values survive the HybridCache serialization boundary correctly.
 
 ### API integration tests
 
@@ -566,6 +731,8 @@ Authentication is replaced by a dedicated test authentication scheme, allowing a
 
 PostgreSQL still runs as a real Testcontainers database.
 
+Redis is replaced by an in-memory distributed cache for API integration tests, keeping the tests focused on Finaura's HTTP behaviour without requiring an additional external cache container.
+
 ### Architecture tests
 
 `Finaura.Architecture.Tests` verifies architectural and structural rules automatically.
@@ -580,12 +747,22 @@ These tests help enforce constraints such as:
 
 This makes architectural boundaries executable rather than relying only on documentation and developer discipline.
 
+## Code quality
+
+Finaura is analyzed with SonarQube Cloud to identify reliability, maintainability and security issues.
+
+Static analysis complements compiler diagnostics, automated tests and architecture tests.
+
+Continuous integration and automated test coverage reporting are planned as part of the project's production-oriented evolution.
+
 ## API endpoints
 
 ### Implemented
 
 ```http
 POST /api/reporting-entities
+GET  /api/reporting-entities/{id}
+
 POST /api/reporting-periods
 ```
 
@@ -602,7 +779,7 @@ POST /api/reporting-periods/{id}/submit
 
 The API uses consistent Problem Details responses for application and domain errors.
 
-Protected endpoints use policy-based authorization based on the authenticated user's application roles.
+Protected endpoints use authentication and policy-based authorization according to the requirements of each use case.
 
 ## Roadmap
 
@@ -613,6 +790,7 @@ Protected endpoints use policy-based authorization based on the authenticated us
 - [x] Define the project structure
 - [x] Configure Clean Architecture dependencies
 - [x] Add shared build configuration
+- [x] Add Central Package Management
 - [x] Add architecture tests
 - [x] Add .NET Aspire for local orchestration
 
@@ -640,16 +818,21 @@ Protected endpoints use policy-based authorization based on the authenticated us
 - [x] Use Respawn for database isolation
 - [ ] Add optimistic concurrency
 
-### Phase 4 — API and security
+### Phase 4 — API, security and caching
 
 - [x] Create reporting entity endpoint
+- [x] Create reporting entity query endpoint
 - [x] Create reporting period endpoint
 - [x] Add Problem Details error handling
 - [x] Add global exception handling
 - [x] Add OpenAPI documentation
+- [x] Add Scalar API documentation
 - [x] Integrate Keycloak
 - [x] Add JWT Bearer authentication
 - [x] Add role-based and policy-based authorization
+- [x] Add HybridCache
+- [x] Add Redis distributed caching
+- [x] Implement cache-aside reporting entity retrieval
 - [x] Add API integration tests
 - [x] Add authentication and authorization tests
 - [ ] Add reporting period query endpoints
@@ -676,11 +859,14 @@ Protected endpoints use policy-based authorization based on the authenticated us
 
 ### Phase 7 — Production-oriented features
 
+- [x] Add static code analysis with SonarQube Cloud
 - [ ] Add structured logging
 - [ ] Add application observability with OpenTelemetry
 - [ ] Add background processing where required
 - [ ] Containerize the Finaura API
-- [ ] Add GitHub Actions
+- [ ] Add GitHub Actions CI
+- [ ] Add automated test coverage reporting
+- [ ] Integrate SonarQube analysis into CI
 - [ ] Add additional resilience mechanisms where required
 - [ ] Publish the first release
 
@@ -688,9 +874,9 @@ Protected endpoints use policy-based authorization based on the authenticated us
 
 Finaura is actively under development.
 
-The project foundation, core reporting entities, PostgreSQL persistence, authentication, authorization and the first API use cases are implemented and covered by automated tests.
+The project foundation, core reporting entities, PostgreSQL persistence, authentication, authorization, distributed caching and the first API use cases are implemented and covered by automated tests.
 
-The next development milestone focuses on the import and validation workflow, starting with versioned Excel imports and financial position modelling.
+The next major development milestone focuses on the import and validation workflow, starting with versioned Excel imports and financial position modelling.
 
 ## Disclaimer
 
