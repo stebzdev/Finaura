@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
 using Finaura.Api.Common.Authorization;
-using Finaura.Api.Common.Results;
+using Finaura.Api.Common.Http;
 using Finaura.Application.ReportingEntities.Create;
 using Finaura.Domain.ReportingEntities;
 

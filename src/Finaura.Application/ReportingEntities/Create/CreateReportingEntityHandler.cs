@@ -27,6 +27,6 @@ public sealed class CreateReportingEntityHandler(FinauraDbContext dbContext) : I
 
         var response = new CreateReportingEntityResult(reportingEntity.Id);
 
-        return Result<CreateReportingEntityResult>.Success((CreateReportingEntityResult)response);
+        return Result<CreateReportingEntityResult>.Success(response);
     }
 }

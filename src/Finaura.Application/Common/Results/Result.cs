@@ -19,8 +19,7 @@ public class Result
         {
             if (IsSuccess)
             {
-                throw new InvalidOperationException(
-                    "Cannot access the error of a successful result.");
+                throw new InvalidOperationException("Cannot access the error of a successful result.");
             }
 
             return _error!;

@@ -1,7 +1,7 @@
 ﻿using Finaura.Application.Common.Results;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace Finaura.Api.Common.Results;
+namespace Finaura.Api.Common.Http;
 
 public static class ResultExtensions
 {
@@ -10,6 +10,6 @@ public static class ResultExtensions
         ErrorType.Validation => HttpResults.BadRequest(error),
         ErrorType.NotFound => HttpResults.NotFound(error),
         ErrorType.Conflict => HttpResults.Conflict(error),
-        _ => throw new ArgumentOutOfRangeException(nameof(error.Type), error.Type, "Unsupported error type.")
+        _ => throw new ArgumentOutOfRangeException(nameof(error), error.Type, "Unsupported error type.")
     };
 }

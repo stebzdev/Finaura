@@ -1,5 +1,5 @@
 ﻿using Finaura.Api.Common.Authorization;
-using Finaura.Api.Common.Results;
+using Finaura.Api.Common.Http;
 using Finaura.Application.ReportingPeriods.Create;
 using Finaura.Domain.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
