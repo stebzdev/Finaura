@@ -44,4 +44,4 @@ app.MapDefaultEndpoints();
 app.MapCreateReportingPeriod();
 app.MapCreateReportingEntity();
 
-app.Run();
+await app.RunAsync();
