@@ -557,8 +557,6 @@ The Aspire dashboard provides a single view of the resources that compose the lo
 
 ![Finaura .NET Aspire dashboard](docs/images/aspire-dashboard.png)
 
-> The screenshot should be stored at `docs/images/aspire-dashboard.png`.
-
 ## Error handling
 
 Expected application failures are represented using a Result pattern rather than exceptions.
