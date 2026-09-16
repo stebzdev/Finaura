@@ -2,8 +2,10 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Finaura.Api.Tests.Setup;
 
@@ -33,6 +35,9 @@ public sealed class FinauraApiFactory(PostgreSqlFixture postgresFixture) : WebAp
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
                     TestAuthDefaults.AuthenticationScheme,
                     _ => { });
+
+            services.RemoveAll<IDistributedCache>();
+            services.AddDistributedMemoryCache();
         });
     }
 }

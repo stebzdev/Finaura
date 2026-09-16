@@ -14,6 +14,7 @@ public readonly record struct ReportingEntityCode
         {
             throw new DomainException(InvalidCodeMessage);
         }
+
         Value = value.Trim();
     }
 }

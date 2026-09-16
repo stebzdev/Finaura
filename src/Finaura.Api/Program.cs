@@ -3,8 +3,10 @@ using Finaura.Api.Common.Configuration;
 using Finaura.Api.Common.Exceptions;
 using Finaura.Api.Common.Extensions;
 using Finaura.Api.ReportingEntities.Create;
+using Finaura.Api.ReportingEntities.GetById;
 using Finaura.Api.ReportingPeriods.Create;
 using Finaura.Application;
+using Finaura.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +23,7 @@ builder.Services.Configure<RouteHandlerOptions>(options =>
 });
 
 builder.Services.AddApplication(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddFinauraAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddFinauraAuthorization();
@@ -43,5 +46,6 @@ app.MapDefaultEndpoints();
 
 app.MapCreateReportingPeriod();
 app.MapCreateReportingEntity();
+app.MapGetReportingEntity();
 
 await app.RunAsync();

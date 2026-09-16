@@ -11,11 +11,15 @@ var finauraDb = postgres.AddDatabase("FinauraDb", "finaura");
 var keyclock = builder.AddKeycloak("keycloak", port: 8080)
     .WithDataVolume();
 
+var redis = builder.AddRedis("cache");
+
 var api = builder.AddProject<Finaura_Api>("api")
     .WithReference(finauraDb)
     .WithReference(keyclock)
+    .WithReference(redis)
     .WaitFor(finauraDb).
-    WaitFor(keyclock);
+    WaitFor(keyclock)
+    .WaitFor(redis);
 
 var migrations = api.AddEFMigrations("finaura-migrations")
     .WithMigrationsProject<Finaura_Application>()

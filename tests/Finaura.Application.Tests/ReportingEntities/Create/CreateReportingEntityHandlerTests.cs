@@ -1,4 +1,5 @@
-﻿using Finaura.Application.ReportingEntities.Create;
+﻿using Finaura.Application.ReportingEntities;
+using Finaura.Application.ReportingEntities.Create;
 using Finaura.Application.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,6 @@ public sealed class CreateReportingEntityHandlerTests(PostgreSqlFixture fixture)
 
         Assert.True(firstResult.IsSuccess);
         Assert.True(secondResult.IsFailure);
-        Assert.Equal(CreateReportingEntityErrors.AlreadyExists, secondResult.Error);
+        Assert.Equal(ReportingEntityErrors.AlreadyExists, secondResult.Error);
     }
 }

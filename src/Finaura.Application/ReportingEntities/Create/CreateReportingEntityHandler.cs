@@ -16,7 +16,7 @@ public sealed class CreateReportingEntityHandler(FinauraDbContext dbContext) : I
 
         if (alreadyExists)
         {
-            return Result<CreateReportingEntityResult>.Failure(CreateReportingEntityErrors.AlreadyExists);
+            return Result<CreateReportingEntityResult>.Failure(ReportingEntityErrors.AlreadyExists);
         }
 
         var reportingEntity = ReportingEntity.Create(command.Name, command.Code);

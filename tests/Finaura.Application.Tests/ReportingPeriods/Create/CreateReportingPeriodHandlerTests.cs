@@ -1,4 +1,5 @@
-﻿using Finaura.Application.ReportingPeriods.Create;
+﻿using Finaura.Application.ReportingEntities;
+using Finaura.Application.ReportingPeriods.Create;
 using Finaura.Application.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;

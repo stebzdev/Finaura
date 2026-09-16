@@ -1,5 +1,4 @@
-﻿using System.Security.Claims;
-using Finaura.Api.Common.Authorization;
+﻿using Finaura.Api.Common.Authorization;
 using Finaura.Api.Common.Http;
 using Finaura.Application.ReportingEntities.Create;
 using Finaura.Domain.ReportingEntities;
@@ -10,7 +9,7 @@ public static class CreateReportingEntityEndpoint
 {
     public static void MapCreateReportingEntity(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/reporting-entities", async ( CreateReportingEntityRequest request, CreateReportingEntityHandler handler, HttpContext httpContext, CancellationToken cancellationToken) =>
+        app.MapPost("/api/reporting-entities", async ( CreateReportingEntityRequest request, CreateReportingEntityHandler handler, CancellationToken cancellationToken) =>
         {
             var command = new CreateReportingEntityCommand(request.Name, new ReportingEntityCode(request.Code));
 

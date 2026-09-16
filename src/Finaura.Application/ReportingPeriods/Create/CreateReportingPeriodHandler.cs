@@ -1,6 +1,7 @@
 ﻿using Finaura.Application.Common.CQRS;
 using Finaura.Application.Common.Persistence;
 using Finaura.Application.Common.Results;
+using Finaura.Application.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
 

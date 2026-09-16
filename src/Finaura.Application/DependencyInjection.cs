@@ -1,7 +1,11 @@
-﻿using Finaura.Application.Common.Persistence;
+﻿using System.Text.Json;
+using Finaura.Application.Common.Caching;
+using Finaura.Application.Common.Persistence;
 using Finaura.Application.ReportingEntities.Create;
+using Finaura.Application.ReportingEntities.GetById;
 using Finaura.Application.ReportingPeriods.Create;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,8 +21,22 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString);
         });
 
+        var jsonSerializerOptions = new JsonSerializerOptions();
+        jsonSerializerOptions.Converters.Add(new ReportingEntityCodeJsonConverter());
+        services.AddKeyedSingleton<JsonSerializerOptions>(typeof(IHybridCacheSerializer<>), jsonSerializerOptions);
+
+        services.AddHybridCache(options =>
+        {
+            options.DefaultEntryOptions = new HybridCacheEntryOptions
+            {
+                Expiration = TimeSpan.FromMinutes(30),
+                LocalCacheExpiration = TimeSpan.FromMinutes(5)
+            };
+        });
+
         services.AddScoped<CreateReportingPeriodHandler>();
         services.AddScoped<CreateReportingEntityHandler>();
+        services.AddScoped<GetReportingEntityHandler>();
 
         return services;
     }
