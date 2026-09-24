@@ -74,6 +74,7 @@ public sealed class StructureTests
                     .GetTypes()
                     .Where(type => !TestAssemblies.IsGeneratedType(type))
                     .Where(type => !TestAssemblies.IsGeneratedFrameworkType(type))
+                    .Where(type => !TestAssemblies.IsCoverageInstrumentationType(type))
                     .Where(type => type.Namespace is null || !type.Namespace.StartsWith(projectName, StringComparison.Ordinal));
             }).ToArray();
 

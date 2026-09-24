@@ -32,4 +32,9 @@ internal static class TestAssemblies
             || type.DeclaringType?.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false) == true
             || type == typeof(Program);
     }
+
+    internal static bool IsCoverageInstrumentationType(Type type)
+    {
+        return type.Namespace?.StartsWith("Coverlet.Core.Instrumentation.Tracker", StringComparison.Ordinal) == true;
+    }
 }
