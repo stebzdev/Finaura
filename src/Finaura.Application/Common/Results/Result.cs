@@ -1,7 +1,7 @@
 ﻿
 namespace Finaura.Application.Common.Results;
 
-public class Result
+public abstract class Result
 {
     private readonly Error? _error;
 
@@ -27,9 +27,6 @@ public class Result
     }
 
     public bool IsFailure => !IsSuccess;
-
-    public static Result Success() => new(true, null);
-    public static Result Failure(Error error) => new(false, error);
 }
 
 public sealed class Result<T> : Result
@@ -51,5 +48,5 @@ public sealed class Result<T> : Result
         }
     }
     public static Result<T> Success(T value) => new(true, value, null);
-    public static new Result<T> Failure(Error error) => new(false, default, error);
+    public static Result<T> Failure(Error error) => new(false, default, error);
 }

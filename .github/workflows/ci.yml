@@ -41,6 +41,7 @@ jobs:
                     /o:"stebzdev"
                     /d:sonar.token="$SONAR_TOKEN"
                     /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
+                    /d:sonar.coverage.exclusions="**/Migrations/**,**/Finaura.AppHost/**,**/Finaura.ServiceDefaults/**"
 
                 - name: Build for SonarQube analysis
                   run: dotnet build --no-restore --configuration Release --no-incremental

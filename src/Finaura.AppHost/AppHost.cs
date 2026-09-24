@@ -28,4 +28,4 @@ var migrations = api.AddEFMigrations("finaura-migrations")
 api.WaitForCompletion(migrations);
  
 
-builder.Build().Run();
+await builder.Build().RunAsync();

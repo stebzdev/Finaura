@@ -38,4 +38,31 @@ public sealed class ReportingPeriodPersistenceTests(PostgreSqlFixture fixture)
 
         await Assert.ThrowsAsync<DbUpdateException>(action);
     }
+
+    [Fact]
+    public async Task ReportingPeriod_ShouldBeMaterializedFromDatabase()
+    {
+        var entity = ReportingEntity.Create(
+            "Test Entity",
+            new ReportingEntityCode("TEST"));
+
+        _dbContext.ReportingEntities.Add(entity);
+
+        var period = ReportingPeriod.Create(
+            entity.Id,
+            new ReferencePeriod(2026, 9));
+
+        _dbContext.ReportingPeriods.Add(period);
+
+        await _dbContext.SaveChangesAsync();
+
+        _dbContext.ChangeTracker.Clear();
+
+        var persistedPeriod = await _dbContext.ReportingPeriods.SingleAsync(x => x.Id == period.Id);
+
+        Assert.Equal(period.Id, persistedPeriod.Id);
+        Assert.Equal(entity.Id, persistedPeriod.ReportingEntityId);
+        Assert.Equal(new ReferencePeriod(2026, 9), persistedPeriod.ReferencePeriod);
+        Assert.Equal(ReportingStatus.Draft, persistedPeriod.Status);
+    }
 }

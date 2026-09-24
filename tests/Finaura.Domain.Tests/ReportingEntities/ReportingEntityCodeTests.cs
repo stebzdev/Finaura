@@ -21,7 +21,7 @@ public sealed class ReportingEntityCodeTests
     public void Constructor_WhenValueIsEmpty_ShouldThrowDomainException(
         string value)
     {
-        void Action() => new ReportingEntityCode(value);
+        void Action() => _ = new ReportingEntityCode(value);
 
         Assert.Throws<DomainException>(Action);
     }
