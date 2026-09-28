@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/TestResults/
+
+tests/
+
+.git/
+.github/
+.vs/
+.vscode/
+
+README.md
+docs/
