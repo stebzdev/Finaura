@@ -1014,7 +1014,7 @@ according to the requirements of each use case.
 -   [ ] Add structured logging
 -   [ ] Add application observability with OpenTelemetry
 -   [ ] Add background processing where required
--   [ ] Containerize the Finaura API
+-   [x] Containerize the Finaura API
 -   [x] Add GitHub Actions CI
 -   [x] Add automated test coverage reporting
 -   [x] Integrate SonarQube analysis into CI
