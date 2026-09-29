@@ -10,6 +10,8 @@ public static class AuthenticationExtensions
 
         var audience = configuration["Keycloak:Audience"] ?? throw new InvalidOperationException("Keycloak audience is not configured.");
 
+        var issuer = configuration["Keycloak:Issuer"] ?? throw new InvalidOperationException("Keycloak issuer is not configured.");
+
         services
              .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
              .AddKeycloakJwtBearer(
@@ -18,7 +20,8 @@ public static class AuthenticationExtensions
                  options =>
                  {
                      options.Audience = audience;
-                 
+                     options.TokenValidationParameters.ValidIssuer = issuer;
+
                      if (environment.IsDevelopment())
                      {
                          options.RequireHttpsMetadata = false;
