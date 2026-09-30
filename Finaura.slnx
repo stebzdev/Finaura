@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Elementi di soluzione/">
     <File Path=".dockerignore" />
+    <File Path=".gitattributes" />
     <File Path="compose.yml" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />

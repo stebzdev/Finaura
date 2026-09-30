@@ -1,6 +1,6 @@
 FROM quay.io/keycloak/keycloak:26.7.4
 
 COPY ["keycloak/import/finaura-realm.json", "/opt/keycloak/bootstrap/finaura-realm.json"]
-COPY ["keycloak/entrypoint.sh", "/opt/keycloak/bin/finaura-entrypoint.sh"]
+COPY --chmod=755 ["keycloak/entrypoint.sh", "/opt/keycloak/bin/finaura-entrypoint.sh"]
 
 ENTRYPOINT ["/opt/keycloak/bin/finaura-entrypoint.sh"]
