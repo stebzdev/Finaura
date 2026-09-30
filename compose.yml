@@ -27,12 +27,23 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:latest
-    command: start-dev
+    command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
     ports:
       - "8080:8080"
+    volumes:
+      - finaura-keycloak-data:/opt/keycloak/data
+      - ./keycloak/import:/opt/keycloak/data/import
+
+  finaura-migrations:
+    image: ghcr.io/stebzdev/finaura-migrations:latest
+    environment:
+      ConnectionStrings__FinauraDb: "Host=postgres;Port=5432;Database=finaura;Username=postgres;Password=postgres"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   finaura-api:
     image: ghcr.io/stebzdev/finaura-api:latest
@@ -46,12 +57,13 @@ services:
 
       Keycloak__Realm: finaura
       Keycloak__Audience: finaura-api
+      Keycloak__Issuer: "http://localhost:8080/realms/finaura"
 
       services__keycloak__http__0: "http://keycloak:8080"
 
     depends_on:
-      postgres:
-        condition: service_healthy
+      finaura-migrations:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       keycloak:
@@ -59,3 +71,4 @@ services:
 
 volumes:
   finaura-postgres-data:
+  finaura-keycloak-data:

@@ -5,7 +5,10 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="DockerFile" />
+    <File Path="Dockerfile.Migrations" />
   </Folder>
+  <Folder Name="/keycloak/" />
+  <Folder Name="/keycloak/import/" />
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
   </Folder>

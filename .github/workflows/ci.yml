@@ -70,7 +70,7 @@ jobs:
                   uses: actions/checkout@v7
 
                 - name: Log in to GitHub Container Registry
-                  if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+                  if: github.event_name == 'push'
                   uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
                   with:
                     registry: ghcr.io
@@ -82,7 +82,17 @@ jobs:
                   with:
                       context: .
                       file: Dockerfile
-                      push: ${{github.event_name == 'push' && github.ref == 'refs/heads/main'}}
+                      push: ${{github.event_name == 'push'}}
                       tags: |
                         ghcr.io/${{ github.repository_owner }}/finaura-api:latest
                         ghcr.io/${{ github.repository_owner }}/finaura-api:sha-${{ github.sha }}
+
+                - name: Build Migrations Docker Image
+                  uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+                  with:
+                    context: .
+                    file: Dockerfile.Migrations
+                    push: ${{ github.event_name == 'push'}}
+                    tags: |
+                      ghcr.io/${{ github.repository_owner }}/finaura-migrations:latest
+                      ghcr.io/${{ github.repository_owner }}/finaura-migrations:sha-${{ github.sha }}
