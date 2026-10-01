@@ -28,6 +28,8 @@ Finaura aims to demonstrate:
 -   Automated unit, integration and architecture testing
 -   Consistent error handling using Problem Details
 -   Local development orchestration with .NET Aspire
+-   Containerized environments with Docker and Docker Compose
+-   Versioned container images published to GitHub Container Registry
 -   External service integration
 -   Continuous integration and production-oriented development practices
 
@@ -75,6 +77,12 @@ The application currently includes:
 -   GitHub Actions continuous integration
 -   Automated test coverage collection
 -   SonarQube Cloud analysis integrated into the CI pipeline
+-   SonarQube Quality Gate enforcement in CI
+-   Docker Compose environment with PostgreSQL, Redis, Keycloak, database
+    migrations and the Finaura API
+-   Dedicated container images for the API, database migrations and Keycloak
+-   Automated container image publication to GitHub Container Registry
+-   Custom Keycloak image with automatic realm bootstrap
 
 The import, validation, approval and submission workflows described
 below are planned and will be implemented incrementally.
@@ -651,6 +659,54 @@ traces and health information.
 
 ![Finaura .NET Aspire dashboard](docs/images/aspire-dashboard.png)
 
+## Docker and containerized environment
+
+Finaura also provides a Docker Compose environment that can run the
+application stack without requiring .NET Aspire.
+
+The Compose environment coordinates:
+
+``` text
+PostgreSQL
+    |
+    +---- Finaura migrations
+              |
+              v
+          Finaura API
+              |
+              +---- Redis
+              |
+              +---- Keycloak
+```
+
+Database migrations run in a dedicated one-shot container. The API starts
+only after the migration container completes successfully.
+
+Keycloak is packaged in a Finaura-specific image that extends the official
+Keycloak image. The realm bootstrap configuration is included in the image
+and copied into the persistent Keycloak data volume when the container
+starts.
+
+Generated Keycloak signing and encryption key material is intentionally not
+stored in the repository. Keycloak creates its runtime keys when a fresh
+realm is initialized.
+
+The current container images are published to GitHub Container Registry:
+
+``` text
+ghcr.io/stebzdev/finaura-api
+ghcr.io/stebzdev/finaura-migrations
+ghcr.io/stebzdev/finaura-keycloak
+```
+
+Each image is published with both a `latest` tag and a commit-specific
+`sha-<git-sha>` tag.
+
+The Docker Compose configuration is intended for local development, testing
+and reproducible demo environments. Production deployments would require
+environment-specific hardening such as external secret management, TLS,
+production Keycloak settings and infrastructure-specific persistence.
+
 ## Error handling
 
 Expected application failures are represented using a Result pattern
@@ -698,6 +754,10 @@ Admin
 Reviewer
 User
 ```
+
+For the containerized environment, the Keycloak realm configuration is
+packaged as bootstrap data in the custom Keycloak image. Generated private
+keys and provider secrets are not committed to the repository.
 
 Authorization policies are applied directly to API endpoints.
 
@@ -754,6 +814,8 @@ Finaura currently uses:
 -   SonarQube Cloud
 -   GitHub Actions
 -   Docker
+-   Docker Compose
+-   GitHub Container Registry
 
 Additional technologies may be introduced as the project evolves:
 
@@ -894,7 +956,12 @@ A GitHub Actions CI pipeline automatically:
 -   builds the solution in Release configuration;
 -   runs the complete automated test suite;
 -   collects test coverage;
--   submits static analysis and coverage results to SonarQube Cloud.
+-   submits static analysis and coverage results to SonarQube Cloud;
+-   waits for the SonarQube Quality Gate result;
+-   blocks downstream image publication when the Quality Gate fails;
+-   builds the API, migrations and Keycloak container images;
+-   publishes container images to GitHub Container Registry on pushes to
+    `main`.
 
 The solution is built before SonarQube analysis with compiler warnings
 treated as errors, ensuring that CI preserves the repository's build
@@ -1015,9 +1082,14 @@ according to the requirements of each use case.
 -   [ ] Add application observability with OpenTelemetry
 -   [ ] Add background processing where required
 -   [x] Containerize the Finaura API
+-   [x] Add dedicated database migration image
+-   [x] Add custom Keycloak image with realm bootstrap
+-   [x] Add Docker Compose environment
+-   [x] Publish container images to GitHub Container Registry
 -   [x] Add GitHub Actions CI
 -   [x] Add automated test coverage reporting
 -   [x] Integrate SonarQube analysis into CI
+-   [x] Enforce the SonarQube Quality Gate in CI
 -   [ ] Add additional resilience mechanisms where required
 -   [ ] Publish the first release
 
@@ -1028,6 +1100,11 @@ Finaura is actively under development.
 The project foundation, core reporting entities, PostgreSQL persistence,
 authentication, authorization, distributed caching and the first API use
 cases are implemented and covered by automated tests.
+
+The application can be orchestrated locally through either .NET Aspire or
+Docker Compose. Container images for the API, database migrations and
+Keycloak are built by CI and published to GitHub Container Registry after
+the test suite and SonarQube Quality Gate succeed.
 
 The next major development milestone focuses on the import and
 validation workflow, starting with versioned Excel imports and financial
