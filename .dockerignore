@@ -11,3 +11,12 @@ tests/
 
 README.md
 docs/
+
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+secrets.json
+**/appsettings.*.local.json

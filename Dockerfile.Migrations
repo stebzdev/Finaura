@@ -13,9 +13,10 @@ COPY ["src/Finaura.ServiceDefaults/Finaura.ServiceDefaults.csproj", "src/Finaura
 
 RUN dotnet restore "src/Finaura.Api/Finaura.Api.csproj"
 
+RUN dotnet tool install --global dotnet-ef --version 10.0.11
+
 COPY . .
 
-RUN dotnet tool install --global dotnet-ef --version 10.0.11
 
 ENV PATH="$PATH:/root/.dotnet/tools"
 
