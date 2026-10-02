@@ -19,7 +19,7 @@ public sealed class CreateReportingEntityHandler(
 
         if (alreadyExists)
         {
-            CreateReportingEntityLog.AlreadyExists(logger, command.Code);
+            CreateReportingEntityLog.AlreadyExists(logger, command.Code.Value);
 
             return Result<CreateReportingEntityResult>.Failure(ReportingEntityErrors.AlreadyExists);
         }
@@ -30,7 +30,7 @@ public sealed class CreateReportingEntityHandler(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        CreateReportingEntityLog.Created(logger, reportingEntity.Id, reportingEntity.Code);
+        CreateReportingEntityLog.Created(logger, reportingEntity.Id.Value, reportingEntity.Code.Value);
 
         var response = new CreateReportingEntityResult(reportingEntity.Id);
 
