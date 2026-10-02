@@ -11,9 +11,8 @@ COPY ["src/Finaura.Domain/Finaura.Domain.csproj", "src/Finaura.Domain/"]
 COPY ["src/Finaura.Infrastructure/Finaura.Infrastructure.csproj", "src/Finaura.Infrastructure/"]
 COPY ["src/Finaura.ServiceDefaults/Finaura.ServiceDefaults.csproj", "src/Finaura.ServiceDefaults/"]
 
-RUN dotnet restore "src/Finaura.Api/Finaura.Api.csproj"
-
-RUN dotnet tool install --global dotnet-ef --version 10.0.11
+RUN dotnet restore "src/Finaura.Api/Finaura.Api.csproj" \
+    && dotnet tool install --global dotnet-ef --version 10.0.11
 
 COPY . .
 
