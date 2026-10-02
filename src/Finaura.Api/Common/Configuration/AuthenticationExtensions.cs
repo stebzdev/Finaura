@@ -25,7 +25,6 @@ public static class AuthenticationExtensions
                 options =>
                 {
                     options.Audience = audience;
-                    options.TokenValidationParameters.RoleClaimType = "roles";
                     options.TokenValidationParameters.ValidIssuer = issuer;
 
                     if (environment.IsDevelopment())
