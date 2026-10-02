@@ -11,6 +11,10 @@ var postgres = builder.AddPostgres("postgres", password: postgresPassword)
 var finauraDb = postgres.AddDatabase("FinauraDb", "finaura");
 
 var keyclock = builder.AddKeycloak("keycloak", port: 8080)
+    .WithImage("keycloak/keycloak")
+    .WithImageRegistry("quay.io")
+    .WithImageTag("26.8.0")
+    .WithRealmImport("../../keycloak/import")
     .WithDataVolume();
 
 var redis = builder.AddRedis("cache");
