@@ -1489,7 +1489,7 @@
       "config" : {
         "allow-default-scopes" : [ "true" ]
       }
-    } ],
+    } ]
   },
   "internationalizationEnabled" : false,
   "authenticationFlows" : [ {
