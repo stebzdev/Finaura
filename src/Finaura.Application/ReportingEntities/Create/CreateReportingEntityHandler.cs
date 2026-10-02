@@ -3,10 +3,13 @@ using Finaura.Application.Common.Persistence;
 using Finaura.Application.Common.Results;
 using Finaura.Domain.ReportingEntities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Finaura.Application.ReportingEntities.Create;
 
-public sealed class CreateReportingEntityHandler(FinauraDbContext dbContext) : ICommandHandler<CreateReportingEntityCommand, CreateReportingEntityResult>
+public sealed class CreateReportingEntityHandler(
+    FinauraDbContext dbContext,
+    ILogger<CreateReportingEntityHandler> logger) : ICommandHandler<CreateReportingEntityCommand, CreateReportingEntityResult>
 {
     public async Task<Result<CreateReportingEntityResult>> HandleAsync(CreateReportingEntityCommand command, CancellationToken cancellationToken)
     {
@@ -16,6 +19,8 @@ public sealed class CreateReportingEntityHandler(FinauraDbContext dbContext) : I
 
         if (alreadyExists)
         {
+            CreateReportingEntityLog.AlreadyExists(logger, command.Code);
+
             return Result<CreateReportingEntityResult>.Failure(ReportingEntityErrors.AlreadyExists);
         }
 
@@ -24,6 +29,8 @@ public sealed class CreateReportingEntityHandler(FinauraDbContext dbContext) : I
         dbContext.ReportingEntities.Add(reportingEntity);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        CreateReportingEntityLog.Created(logger, reportingEntity.Id, reportingEntity.Code);
 
         var response = new CreateReportingEntityResult(reportingEntity.Id);
 

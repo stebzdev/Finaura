@@ -1,13 +1,15 @@
 ﻿using Finaura.Application.Common.CQRS;
 using Finaura.Application.Common.Persistence;
 using Finaura.Application.Common.Results;
-using Finaura.Application.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Finaura.Application.ReportingPeriods.Create;
 
-public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : ICommandHandler<CreateReportingPeriodCommand, CreateReportingPeriodResult>
+public sealed class CreateReportingPeriodHandler(
+    FinauraDbContext dbContext, 
+    ILogger<CreateReportingPeriodHandler> logger) : ICommandHandler<CreateReportingPeriodCommand, CreateReportingPeriodResult>
 {
     public async Task<Result<CreateReportingPeriodResult>> HandleAsync(CreateReportingPeriodCommand command, CancellationToken cancellationToken)
     {
@@ -17,6 +19,8 @@ public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : I
 
         if (!reportingEntityExists)
         {
+            CreateReportingPeriodLog.ReportingEntityNotFound(logger, command.ReportingEntityId);
+
             return Result<CreateReportingPeriodResult>.Failure(CreateReportingPeriodErrors.ReportingEntityNotFound);
         }
 
@@ -28,6 +32,8 @@ public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : I
 
         if (alreadyExists)
         {
+            CreateReportingPeriodLog.AlreadyExists(logger, command.ReportingEntityId, command.ReferencePeriod);
+
             return Result<CreateReportingPeriodResult>.Failure(CreateReportingPeriodErrors.AlreadyExists);
         }
 
@@ -37,6 +43,8 @@ public sealed class CreateReportingPeriodHandler(FinauraDbContext dbContext) : I
 
         dbContext.ReportingPeriods.Add(reportingPeriod);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        CreateReportingPeriodLog.Created(logger, reportingPeriod.Id, reportingPeriod.ReportingEntityId, reportingPeriod.ReferencePeriod);
 
         var response = new CreateReportingPeriodResult(reportingPeriod.Id);
         return Result<CreateReportingPeriodResult>.Success(response);

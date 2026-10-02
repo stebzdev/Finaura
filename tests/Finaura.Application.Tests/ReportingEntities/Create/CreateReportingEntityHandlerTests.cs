@@ -3,6 +3,7 @@ using Finaura.Application.ReportingEntities.Create;
 using Finaura.Application.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Finaura.Application.Tests.ReportingEntities.Create;
 
@@ -16,7 +17,7 @@ public sealed class CreateReportingEntityHandlerTests(PostgreSqlFixture fixture)
     {
         var command = new CreateReportingEntityCommand(name, new ReportingEntityCode(codeValue));
 
-        var handler = new CreateReportingEntityHandler(_dbContext);
+        var handler = new CreateReportingEntityHandler(_dbContext, NullLogger<CreateReportingEntityHandler>.Instance);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -35,7 +36,7 @@ public sealed class CreateReportingEntityHandlerTests(PostgreSqlFixture fixture)
     {
         var command = new CreateReportingEntityCommand(name, new ReportingEntityCode(codeValue));
 
-        var handler = new CreateReportingEntityHandler(_dbContext);
+        var handler = new CreateReportingEntityHandler(_dbContext, NullLogger<CreateReportingEntityHandler>.Instance);
 
         var firstResult = await handler.HandleAsync(command, CancellationToken.None);
         var secondResult = await handler.HandleAsync(command, CancellationToken.None);

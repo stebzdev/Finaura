@@ -12,21 +12,29 @@ public static class AuthenticationExtensions
 
         var issuer = configuration["Keycloak:Issuer"] ?? throw new InvalidOperationException("Keycloak issuer is not configured.");
 
-        services
-             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-             .AddKeycloakJwtBearer(
-                 serviceName: "keycloak",
-                 realm: realm,
-                 options =>
-                 {
-                     options.Audience = audience;
-                     options.TokenValidationParameters.ValidIssuer = issuer;
+        var keycloakUrl = configuration["services:keycloak:http:0"] ?? throw new InvalidOperationException("Keycloak URL is not configured.");
 
-                     if (environment.IsDevelopment())
-                     {
-                         options.RequireHttpsMetadata = false;
-                     }
-                 });
+        var metadataAddress = $"{keycloakUrl.TrimEnd('/')}/realms/{realm}/.well-known/openid-configuration";
+
+
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddKeycloakJwtBearer(
+                serviceName: "keycloak",
+                realm: realm,
+                options =>
+                {
+                    options.Audience = audience;
+                    options.TokenValidationParameters.ValidIssuer = issuer;
+
+                    if (environment.IsDevelopment())
+                    {
+                        options.RequireHttpsMetadata = false;
+                        options.Authority = null;
+                        options.MetadataAddress = metadataAddress;
+                        options.Backchannel = new HttpClient();
+                    }
+                });
 
         return services;
     }

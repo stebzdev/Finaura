@@ -4,6 +4,7 @@ using Finaura.Application.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Finaura.Application.Tests.ReportingPeriods.Create;
 
@@ -22,7 +23,7 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
 
         var command = new CreateReportingPeriodCommand(reportingEntity.Id, new ReferencePeriod(referenceYear, referenceMonth));
 
-        var handler = new CreateReportingPeriodHandler(_dbContext);
+        var handler = new CreateReportingPeriodHandler(_dbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -47,7 +48,7 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
 
         var command = new CreateReportingPeriodCommand(reportingEntity.Id, new ReferencePeriod(referenceYear, referenceMonth));
 
-        var handler = new CreateReportingPeriodHandler(_dbContext);
+        var handler = new CreateReportingPeriodHandler(_dbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
 
         var firstResult = await handler.HandleAsync(command, CancellationToken.None);
         var secondResult = await handler.HandleAsync(command, CancellationToken.None);
@@ -62,7 +63,7 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
     {
         var command = new CreateReportingPeriodCommand(ReportingEntityId.New(), new ReferencePeriod(2026, 9));
 
-        var handler = new CreateReportingPeriodHandler(_dbContext);
+        var handler = new CreateReportingPeriodHandler(_dbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 

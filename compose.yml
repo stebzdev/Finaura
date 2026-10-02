@@ -57,7 +57,7 @@ services:
       Keycloak__Realm: finaura
       Keycloak__Audience: finaura-api
       Keycloak__Issuer: "http://localhost:8080/realms/finaura"
-
+      Keycloak__MetadataAddress: http://keycloak:8080/realms/finaura/.well-known/openid-configuration
       services__keycloak__http__0: "http://keycloak:8080"
 
     depends_on:

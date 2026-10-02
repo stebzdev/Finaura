@@ -2,7 +2,9 @@ using Projects;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var postgres = builder.AddPostgres("postgres", port: 5432)
+var postgresPassword = builder.AddParameter("postgres-password", secret: true);
+
+var postgres = builder.AddPostgres("postgres", password: postgresPassword)
     .WithDataVolume()
     .WithPgAdmin();
 
@@ -17,12 +19,14 @@ var api = builder.AddProject<Finaura_Api>("api")
     .WithReference(finauraDb)
     .WithReference(keyclock)
     .WithReference(redis)
-    .WaitFor(finauraDb).
-    WaitFor(keyclock)
+    .WaitFor(finauraDb)
+    .WaitFor(keyclock)
     .WaitFor(redis);
 
 var migrations = api.AddEFMigrations("finaura-migrations")
     .WithMigrationsProject<Finaura_Application>()
+    .WithReference(finauraDb)
+    .WaitFor(finauraDb)
     .RunDatabaseUpdateOnStart();
 
 api.WaitForCompletion(migrations);
