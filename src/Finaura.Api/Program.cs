@@ -23,7 +23,7 @@ builder.Services.Configure<RouteHandlerOptions>(options =>
 });
 
 builder.Services.AddApplication(builder.Configuration);
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.AddInfrastructure();
 
 builder.Services.AddFinauraAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddFinauraAuthorization();
