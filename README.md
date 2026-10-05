@@ -83,6 +83,10 @@ The application currently includes:
 -   Dedicated container images for the API, database migrations and Keycloak
 -   Automated container image publication to GitHub Container Registry
 -   Custom Keycloak image with automatic realm bootstrap
+-   Structured application logging using `ILogger<T>`
+-   OpenTelemetry observability for logs, traces and metrics
+-   ASP.NET Core, `HttpClient` and Entity Framework Core tracing
+-   Seq integration for structured logs and distributed traces
 
 The import, validation, approval and submission workflows described
 below are planned and will be implemented incrementally.
@@ -489,6 +493,7 @@ It currently coordinates:
 -   pgAdmin
 -   Redis
 -   Keycloak
+-   Seq
 -   Entity Framework Core database migrations
 
 Aspire manages service discovery, connection strings and startup
@@ -504,6 +509,10 @@ configuration used by application projects.
 
 It provides common defaults for cross-cutting concerns such as service
 discovery, resilience, health checks and telemetry configuration.
+
+OpenTelemetry is configured centrally in this project, including structured
+logging, ASP.NET Core tracing, `HttpClient` tracing, Entity Framework Core
+database tracing and application/runtime metrics.
 
 ## Project dependencies
 
@@ -631,6 +640,8 @@ Finaura API
     |
     +---- Keycloak
     |
+    +---- Seq
+    |
     +---- EF Core migrations
 ```
 
@@ -648,6 +659,11 @@ cache
 The same logical configuration can be supplied through environment
 variables or secrets when running outside Aspire.
 
+The Keycloak instances used by Aspire and Docker Compose have independent
+runtime state. When both environments expose Keycloak on `localhost:8080`,
+they should not be run at the same time because the shared host port can cause
+endpoint conflicts and inconsistent HTTP/HTTPS behaviour.
+
 Database migrations run as part of the Aspire startup orchestration and
 complete before the API begins handling requests.
 
@@ -655,9 +671,9 @@ complete before the API begins handling requests.
 
 The Aspire dashboard provides a single view of the resources that
 compose the local environment, including their status, endpoints, logs,
-traces and health information.
+traces, metrics and health information.
 
-![Finaura .NET Aspire dashboard](docs/images/aspire-dashboard.png)
+![Finaura local development environment orchestrated with .NET Aspire](docs/images/aspire-dashboard.png)
 
 ## Docker and containerized environment
 
@@ -768,6 +784,61 @@ requiring a specific role.
 This separates authentication concerns from application authorization
 rules and keeps identity management outside the core application.
 
+## Observability
+
+Finaura uses OpenTelemetry for application observability.
+
+Telemetry is configured centrally in `Finaura.ServiceDefaults` and currently
+includes:
+
+-   Structured application logging through `ILogger<T>`
+-   ASP.NET Core request tracing
+-   `HttpClient` tracing
+-   Entity Framework Core / PostgreSQL tracing
+-   ASP.NET Core metrics
+-   `HttpClient` metrics
+-   .NET runtime metrics
+
+Structured message templates are used instead of string interpolation so that
+business properties remain independently searchable in observability backends.
+
+For example:
+
+``` csharp
+logger.LogWarning(
+    "Reporting entity with code {Code} already exists",
+    code.Value);
+```
+
+The rendered message remains human-readable while `Code` is also exported as a
+structured property.
+
+Distributed traces correlate incoming HTTP requests with downstream operations,
+including database commands executed by Entity Framework Core against
+PostgreSQL.
+
+Database query parameter values are not collected by default because they may
+contain sensitive data. They can be enabled explicitly for local Development
+diagnostics when required.
+
+### Aspire dashboard
+
+When Finaura runs through .NET Aspire, the Aspire dashboard provides the local
+view for structured logs, distributed traces and metrics.
+
+### Seq
+
+Seq is integrated as an additional local OpenTelemetry backend for:
+
+-   Structured logs
+-   Distributed traces
+
+Seq is useful for querying structured log properties and correlating application
+events with traces. Metrics remain available through the Aspire dashboard.
+
+Finaura keeps the standard `Microsoft.Extensions.Logging` abstractions and does
+not require Serilog for the current observability setup.
+
 ## API documentation
 
 Finaura exposes OpenAPI metadata for its HTTP API.
@@ -816,13 +887,13 @@ Finaura currently uses:
 -   Docker
 -   Docker Compose
 -   GitHub Container Registry
+-   OpenTelemetry
+-   Seq
 
 Additional technologies may be introduced as the project evolves:
 
--   OpenTelemetry
 -   Background workers
 -   Message queues
--   Structured logging
 
 Technologies and architectural patterns are introduced only when they
 provide a concrete benefit to an implemented feature.
@@ -1078,8 +1149,10 @@ according to the requirements of each use case.
 ### Phase 7 --- Production-oriented features
 
 -   [x] Add static code analysis with SonarQube Cloud
--   [ ] Add structured logging
--   [ ] Add application observability with OpenTelemetry
+-   [x] Add structured logging
+-   [x] Add application observability with OpenTelemetry
+-   [x] Add Entity Framework Core tracing
+-   [x] Integrate Seq for structured logs and distributed traces
 -   [ ] Add background processing where required
 -   [x] Containerize the Finaura API
 -   [x] Add dedicated database migration image
@@ -1098,8 +1171,8 @@ according to the requirements of each use case.
 Finaura is actively under development.
 
 The project foundation, core reporting entities, PostgreSQL persistence,
-authentication, authorization, distributed caching and the first API use
-cases are implemented and covered by automated tests.
+authentication, authorization, distributed caching, observability and the first
+API use cases are implemented and covered by automated tests.
 
 The application can be orchestrated locally through either .NET Aspire or
 Docker Compose. Container images for the API, database migrations and
