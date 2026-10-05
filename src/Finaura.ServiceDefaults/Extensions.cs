@@ -21,7 +21,10 @@ public static class Extensions
     {
         builder.ConfigureOpenTelemetry();
 
-        builder.AddSeqEndpoint("seq");
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["SEQ_URI"]))
+        {
+            builder.AddSeqEndpoint("seq");
+        }
 
         builder.AddDefaultHealthChecks();
 
