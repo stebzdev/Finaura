@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Hosting;
 using Projects;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -19,13 +20,27 @@ var keyclock = builder.AddKeycloak("keycloak", port: 8080)
 
 var redis = builder.AddRedis("cache");
 
+var seq = builder.AddSeq("seq")
+    .WithDataVolume()
+    .ExcludeFromManifest()
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithEnvironment("ACCEPT_EULA", "Y");
+
 var api = builder.AddProject<Finaura_Api>("api")
     .WithReference(finauraDb)
     .WithReference(keyclock)
     .WithReference(redis)
+    .WithReference(seq)
     .WaitFor(finauraDb)
     .WaitFor(keyclock)
-    .WaitFor(redis);
+    .WaitFor(redis)
+    .WaitFor(seq);
+
+if (builder.Environment.IsDevelopment())
+{
+    api.WithEnvironment("OTEL_DOTNET_EXPERIMENTAL_EFCORE_ENABLE_TRACE_DB_QUERY_PARAMETERS", "true");
+    api.WithEnvironment("OTEL_SEMCONV_STABILITY_OPT_IN", "database");
+}
 
 var migrations = api.AddEFMigrations("finaura-migrations")
     .WithMigrationsProject<Finaura_Application>()

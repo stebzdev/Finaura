@@ -21,6 +21,8 @@ public static class Extensions
     {
         builder.ConfigureOpenTelemetry();
 
+        builder.AddSeqEndpoint("seq");
+
         builder.AddDefaultHealthChecks();
 
         builder.Services.AddServiceDiscovery();
@@ -61,7 +63,8 @@ public static class Extensions
                             !context.Request.Path.StartsWithSegments(HealthEndpointPath)
                             && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath)
                     )
-                    .AddHttpClientInstrumentation();
+                    .AddHttpClientInstrumentation()
+                    .AddEntityFrameworkCoreInstrumentation();
             });
 
         builder.AddOpenTelemetryExporters();
