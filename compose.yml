@@ -25,6 +25,15 @@ services:
       timeout: 5s
       retries: 10
 
+  seq:
+    image: datalust/seq:2025.2
+    environment:
+      ACCEPT_EULA: "Y"
+    ports:
+      - "5341:5341"
+    volumes:
+      - starter-seq-data:/data
+
   keycloak:
     image: ghcr.io/stebzdev/finaura-keycloak:latest
     command: start-dev --import-realm
@@ -57,7 +66,6 @@ services:
       Keycloak__Realm: finaura
       Keycloak__Audience: finaura-api
       Keycloak__Issuer: "http://localhost:8080/realms/finaura"
-      Keycloak__MetadataAddress: http://keycloak:8080/realms/finaura/.well-known/openid-configuration
       services__keycloak__http__0: "http://keycloak:8080"
 
     depends_on:
