@@ -79,3 +79,4 @@ services:
 volumes:
   finaura-postgres-data:
   finaura-keycloak-data:
+  starter-seq-data:
