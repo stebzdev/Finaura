@@ -15,9 +15,9 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
     {
         var reportingEntityId = await CreateReportingEntityAsync();
 
-        var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-periods")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-periods", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.User);
 
         request.Content = JsonContent.Create(new
@@ -27,7 +27,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
             ReferenceMonth = 9
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
@@ -40,9 +40,9 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
     [Fact]
     public async Task Create_WithNonExistingReportingEntity_ShouldReturnNotFound()
     {
-        var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-periods")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-periods", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.User);
 
         request.Content = JsonContent.Create(new
@@ -52,7 +52,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
             ReferenceMonth = 9
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -61,10 +61,9 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
     public async Task Create_WithDuplicatePeriod_ShouldReturnConflict()
     {
         var reportingEntityId = await CreateReportingEntityAsync();
-
-        var firstRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-periods")
+        using var firstRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-periods", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.User);
 
         firstRequest.Content = JsonContent.Create(new
@@ -74,13 +73,13 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
             ReferenceMonth = 9
         });
 
-        var firstResponse = await _client.SendAsync(firstRequest);
+        using var firstResponse = await Client.SendAsync(firstRequest);
 
         Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
 
-        var secondRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-periods")
+        using var secondRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-periods", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.User);
 
         secondRequest.Content = JsonContent.Create(new
@@ -90,16 +89,16 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
             ReferenceMonth = 9
         });
 
-        var response = await _client.SendAsync(secondRequest);
+        using var response = await Client.SendAsync(secondRequest);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
     private async Task<Guid> CreateReportingEntityAsync()
     {
-        var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-entities")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         request.Content = JsonContent.Create(new
@@ -108,7 +107,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
             Code = "AFG"
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
@@ -124,9 +123,9 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
     {
         var reportingEntityId = await CreateReportingEntityAsync();
 
-        var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-periods")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-periods", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.User);
 
         request.Content = JsonContent.Create(new
@@ -136,7 +135,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
             ReferenceMonth = 13
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

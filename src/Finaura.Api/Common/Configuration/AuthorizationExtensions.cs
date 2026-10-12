@@ -2,7 +2,7 @@
 
 namespace Finaura.Api.Common.Configuration;
 
-public static class AuthorizationExtensions
+internal static class AuthorizationExtensions
 {
     public static IServiceCollection AddFinauraAuthorization(
         this IServiceCollection services)

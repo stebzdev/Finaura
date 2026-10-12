@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\Finaura.Application\Finaura.Application.csproj" />
     <ProjectReference Include="..\..\src\Finaura.Domain\Finaura.Domain.csproj" />
     <ProjectReference Include="..\..\src\Finaura.Infrastructure\Finaura.Infrastructure.csproj" />
+    <PackageReference Include="xunit.analyzers" />
   </ItemGroup>
 
   <ItemGroup>

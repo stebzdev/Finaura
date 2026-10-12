@@ -16,8 +16,8 @@ public sealed class ReportingPeriodPersistenceTests(PostgreSqlFixture fixture)
             "Aurora Financial Group",
             new ReportingEntityCode("AFG"));
 
-        _dbContext.ReportingEntities.Add(reportingEntity);
-        await _dbContext.SaveChangesAsync();
+        DbContext.ReportingEntities.Add(reportingEntity);
+        await DbContext.SaveChangesAsync();
 
         var referencePeriod = new ReferencePeriod(2026, 9);
 
@@ -25,16 +25,16 @@ public sealed class ReportingPeriodPersistenceTests(PostgreSqlFixture fixture)
             reportingEntity.Id,
             referencePeriod);
 
-        _dbContext.ReportingPeriods.Add(firstReportingPeriod);
-        await _dbContext.SaveChangesAsync();
+        DbContext.ReportingPeriods.Add(firstReportingPeriod);
+        await DbContext.SaveChangesAsync();
 
         var secondReportingPeriod = ReportingPeriod.Create(
             reportingEntity.Id,
             referencePeriod);
 
-        _dbContext.ReportingPeriods.Add(secondReportingPeriod);
+        DbContext.ReportingPeriods.Add(secondReportingPeriod);
 
-        Task action() => _dbContext.SaveChangesAsync();
+        Task action() => DbContext.SaveChangesAsync();
 
         await Assert.ThrowsAsync<DbUpdateException>(action);
     }
@@ -46,19 +46,19 @@ public sealed class ReportingPeriodPersistenceTests(PostgreSqlFixture fixture)
             "Test Entity",
             new ReportingEntityCode("TEST"));
 
-        _dbContext.ReportingEntities.Add(entity);
+        DbContext.ReportingEntities.Add(entity);
 
         var period = ReportingPeriod.Create(
             entity.Id,
             new ReferencePeriod(2026, 9));
 
-        _dbContext.ReportingPeriods.Add(period);
+        DbContext.ReportingPeriods.Add(period);
 
-        await _dbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync();
 
-        _dbContext.ChangeTracker.Clear();
+        DbContext.ChangeTracker.Clear();
 
-        var persistedPeriod = await _dbContext.ReportingPeriods.SingleAsync(x => x.Id == period.Id);
+        var persistedPeriod = await DbContext.ReportingPeriods.SingleAsync(x => x.Id == period.Id);
 
         Assert.Equal(period.Id, persistedPeriod.Id);
         Assert.Equal(entity.Id, persistedPeriod.ReportingEntityId);

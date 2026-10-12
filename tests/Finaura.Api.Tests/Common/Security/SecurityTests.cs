@@ -12,7 +12,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
     [Fact]
     public async Task ProtectedEndpoint_WithoutAuthentication_ShouldReturnUnauthorized()
     {
-        var response = await _client.PostAsJsonAsync(
+        var response = await Client.PostAsJsonAsync(
             "/api/reporting-periods",
             new
             {
@@ -27,9 +27,9 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
     [Fact]
     public async Task ProtectedEndpoint_WithRequiredRole_ShouldBeAccessible()
     {
-        var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-entities")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         request.Content = JsonContent.Create(new
@@ -38,7 +38,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
             Code = "AUTH-TEST"
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -46,18 +46,17 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
     [Fact]
     public async Task AdminEndpoint_WithoutRequiredRole_ShouldReturnForbidden()
     {
-        var request = new HttpRequestMessage(
+        using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            "/api/reporting-entities")
+            new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser();
 
         request.Content = JsonContent.Create(new
         {
-            Name = "Aurora Financial Group",
-            Code = "AUTH-TEST"
+            // ...
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -65,9 +64,9 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
     [Fact]
     public async Task CreateReportingPeriod_WithUserRole_ShouldBeAccessible()
     {
-        var createEntityRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-entities")
+        using var createEntityRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         createEntityRequest.Content = JsonContent.Create(new
@@ -76,7 +75,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
             Code = "AUTH-PERIOD"
         });
 
-        var createEntityResponse = await _client.SendAsync(createEntityRequest);
+        using var createEntityResponse = await Client.SendAsync(createEntityRequest);
 
         Assert.Equal(HttpStatusCode.Created, createEntityResponse.StatusCode);
 
@@ -84,9 +83,9 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
 
         Assert.NotNull(entity);
 
-        var createPeriodRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-periods")
+        using var createPeriodRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-periods", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.User);
 
         createPeriodRequest.Content = JsonContent.Create(new
@@ -96,7 +95,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
             ReferenceMonth = 9
         });
 
-        var response = await _client.SendAsync(createPeriodRequest);
+        using var response = await Client.SendAsync(createPeriodRequest);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -104,9 +103,9 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
     [Fact]
     public async Task CreateReportingPeriod_WithReviewerRole_ShouldReturnForbidden()
     {
-        var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-periods")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-periods", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Reviewer);
 
         request.Content = JsonContent.Create(new
@@ -116,7 +115,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
             ReferenceMonth = 9
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }

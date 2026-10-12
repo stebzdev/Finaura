@@ -6,17 +6,19 @@ public abstract class ApplicationIntegrationTest : IAsyncLifetime
 {
     private readonly PostgreSqlFixture _fixture;
 
-    protected readonly FinauraDbContext _dbContext;
+    protected FinauraDbContext DbContext { get; }
 
     protected ApplicationIntegrationTest(PostgreSqlFixture fixture)
     {
+        ArgumentNullException.ThrowIfNull(fixture);
+
         _fixture = fixture;
 
         var options = new DbContextOptionsBuilder<FinauraDbContext>()
             .UseNpgsql(fixture.ConnectionString)
             .Options;
 
-        _dbContext = new FinauraDbContext(options);
+        DbContext = new FinauraDbContext(options);
     }
 
     public async Task InitializeAsync()
@@ -26,6 +28,6 @@ public abstract class ApplicationIntegrationTest : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        await _dbContext.DisposeAsync();
+        await DbContext.DisposeAsync();
     }
 }

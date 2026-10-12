@@ -19,12 +19,7 @@ public sealed class ReferencePeriodTests
     [InlineData(-1)]
     public void Create_WithInvalidYear_ShouldThrowDomainException(int year)
     {
-        void action()
-        {
-            var referencePeriod = new ReferencePeriod(year, 9);
-        }
-
-        Assert.Throws<DomainException>(action);
+        Assert.Throws<DomainException>(() => _ = new ReferencePeriod(year, 9));
     }
 
     [Theory]
@@ -33,11 +28,6 @@ public sealed class ReferencePeriodTests
     [InlineData(-1)]
     public void Create_WithInvalidMonth_ShouldThrowDomainException(int month)
     {
-        void action()
-        {
-            var referencePeriod = new ReferencePeriod(2026, month);
-        }
-
-        Assert.Throws<DomainException>(action);
+        Assert.Throws<DomainException>(() => _ = new ReferencePeriod(2026, month));
     }
 }

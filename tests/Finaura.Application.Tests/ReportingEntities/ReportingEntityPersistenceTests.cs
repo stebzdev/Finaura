@@ -14,12 +14,12 @@ public class ReportingEntityPersistenceTests(PostgreSqlFixture fixture) : Applic
             "Test Entity",
             new ReportingEntityCode("TEST"));
 
-        _dbContext.ReportingEntities.Add(entity);
-        await _dbContext.SaveChangesAsync();
+        DbContext.ReportingEntities.Add(entity);
+        await DbContext.SaveChangesAsync();
 
-        _dbContext.ChangeTracker.Clear();
+        DbContext.ChangeTracker.Clear();
 
-        var persistedEntity = await _dbContext.ReportingEntities.SingleAsync(x => x.Id == entity.Id);
+        var persistedEntity = await DbContext.ReportingEntities.SingleAsync(x => x.Id == entity.Id);
 
         Assert.Equal(entity.Id, persistedEntity.Id);
         Assert.Equal(entity.Name, persistedEntity.Name);

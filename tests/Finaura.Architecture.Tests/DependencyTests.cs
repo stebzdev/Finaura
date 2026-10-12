@@ -34,15 +34,15 @@ public sealed class DependencyTests
         Assert.True(result.IsSuccessful);
     }
 
-    /*  [Fact]
-       public void Infrastructure_ShouldNotDependOnApi()
-       {
-           var result = Types
-               .InAssembly(TestAssemblies.InfrastructureAssembly)
-               .ShouldNot()
-               .HaveDependencyOn("Finaura.Api")
-               .GetResult();
+    [Fact]
+    public void Infrastructure_ShouldNotDependOnApi()
+    {
+        var result = Types
+            .InAssembly(TestAssemblies.Infrastructure)
+            .ShouldNot()
+            .HaveDependencyOn("Finaura.Api")
+            .GetResult();
 
-           Assert.True(result.IsSuccessful);
-       }*/
+        Assert.True(result.IsSuccessful);
+    }
 }

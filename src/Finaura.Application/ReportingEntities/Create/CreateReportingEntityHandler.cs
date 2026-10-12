@@ -13,6 +13,8 @@ public sealed class CreateReportingEntityHandler(
 {
     public async Task<Result<CreateReportingEntityResult>> HandleAsync(CreateReportingEntityCommand command, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(command);
+
         var alreadyExists = await dbContext.ReportingEntities.AnyAsync(
             x => x.Code == command.Code,
             cancellationToken);

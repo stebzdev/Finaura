@@ -6,7 +6,7 @@ using Finaura.Domain.ReportingPeriods;
 
 namespace Finaura.Api.ReportingPeriods.Create;
 
-public static class CreateReportingPeriodEndpoint
+internal static class CreateReportingPeriodEndpoint
 {
     public static void MapCreateReportingPeriod(this IEndpointRouteBuilder app)
     {

@@ -15,12 +15,12 @@ public sealed class GetReportingEntityHandlerTests(PostgreSqlFixture fixture, Hy
     {
         var entity = ReportingEntity.Create(name, new ReportingEntityCode(code));
 
-        _dbContext.ReportingEntities.Add(entity);
-        await _dbContext.SaveChangesAsync();
+        DbContext.ReportingEntities.Add(entity);
+        await DbContext.SaveChangesAsync();
 
         var cache = cacheFixture.Cache;
 
-        var handler = new GetReportingEntityHandler(_dbContext, cache);
+        var handler = new GetReportingEntityHandler(DbContext, cache);
 
         var query = new GetReportingEntityQuery(entity.Id);
 
@@ -37,7 +37,7 @@ public sealed class GetReportingEntityHandlerTests(PostgreSqlFixture fixture, Hy
     {
         var cache = cacheFixture.Cache;
 
-        var handler = new GetReportingEntityHandler(_dbContext, cache);
+        var handler = new GetReportingEntityHandler(DbContext, cache);
 
         var query = new GetReportingEntityQuery(ReportingEntityId.New());
 
@@ -53,18 +53,18 @@ public sealed class GetReportingEntityHandlerTests(PostgreSqlFixture fixture, Hy
     {
         var entity = ReportingEntity.Create(name, new ReportingEntityCode(code));
 
-        _dbContext.ReportingEntities.Add(entity);
-        await _dbContext.SaveChangesAsync();
+        DbContext.ReportingEntities.Add(entity);
+        await DbContext.SaveChangesAsync();
 
         var cache = cacheFixture.Cache;
 
-        var handler = new GetReportingEntityHandler(_dbContext, cache);
+        var handler = new GetReportingEntityHandler(DbContext, cache);
         var query = new GetReportingEntityQuery(entity.Id);
 
         var firstResult = await handler.HandleAsync(query, CancellationToken.None);
 
-        _dbContext.ReportingEntities.Remove(entity);
-        await _dbContext.SaveChangesAsync();
+        DbContext.ReportingEntities.Remove(entity);
+        await DbContext.SaveChangesAsync();
 
         var secondResult = await handler.HandleAsync(query, CancellationToken.None);
 

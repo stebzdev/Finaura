@@ -4,7 +4,7 @@ using Finaura.Domain.ReportingEntities;
 
 namespace Finaura.Api.ReportingEntities.GetById;
 
-public static class GetReportingEntityEndpoint
+internal static class GetReportingEntityEndpoint
 {
     public static void MapGetReportingEntity(this IEndpointRouteBuilder app)
     {

@@ -15,6 +15,7 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />    
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="xunit.analyzers" />
   </ItemGroup>
 
   <ItemGroup>

@@ -20,4 +20,9 @@
     <ProjectReference Include="..\Finaura.ServiceDefaults\Finaura.ServiceDefaults.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Finaura.Api.Tests" />
+    <InternalsVisibleTo Include="Finaura.Architecture.Tests" />
+  </ItemGroup>
+
 </Project>

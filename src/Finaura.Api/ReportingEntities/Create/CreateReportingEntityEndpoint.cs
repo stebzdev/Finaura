@@ -5,7 +5,7 @@ using Finaura.Domain.ReportingEntities;
 
 namespace Finaura.Api.ReportingEntities.Create;
 
-public static class CreateReportingEntityEndpoint
+internal static class CreateReportingEntityEndpoint
 {
     public static void MapCreateReportingEntity(this IEndpointRouteBuilder app)
     {

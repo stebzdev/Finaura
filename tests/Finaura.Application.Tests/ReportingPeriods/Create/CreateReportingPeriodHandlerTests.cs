@@ -18,18 +18,18 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
     {
         var reportingEntity = ReportingEntity.Create(entityName, new ReportingEntityCode(entityCode));
 
-        _dbContext.ReportingEntities.Add(reportingEntity);
-        await _dbContext.SaveChangesAsync();
+        DbContext.ReportingEntities.Add(reportingEntity);
+        await DbContext.SaveChangesAsync();
 
         var command = new CreateReportingPeriodCommand(reportingEntity.Id, new ReferencePeriod(referenceYear, referenceMonth));
 
-        var handler = new CreateReportingPeriodHandler(_dbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
+        var handler = new CreateReportingPeriodHandler(DbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
 
-        var reportingPeriod = await _dbContext.ReportingPeriods.SingleAsync(x => x.Id == new ReportingPeriodId(result.Value.Id.Value));
+        var reportingPeriod = await DbContext.ReportingPeriods.SingleAsync(x => x.Id == new ReportingPeriodId(result.Value.Id.Value));
 
         Assert.Equal(command.ReportingEntityId, reportingPeriod.ReportingEntityId);
         Assert.Equal(command.ReferencePeriod, reportingPeriod.ReferencePeriod);
@@ -43,12 +43,12 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
     {
         var reportingEntity = ReportingEntity.Create(entityName, new ReportingEntityCode(entityCode));
 
-        _dbContext.ReportingEntities.Add(reportingEntity);
-        await _dbContext.SaveChangesAsync();
+        DbContext.ReportingEntities.Add(reportingEntity);
+        await DbContext.SaveChangesAsync();
 
         var command = new CreateReportingPeriodCommand(reportingEntity.Id, new ReferencePeriod(referenceYear, referenceMonth));
 
-        var handler = new CreateReportingPeriodHandler(_dbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
+        var handler = new CreateReportingPeriodHandler(DbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
 
         var firstResult = await handler.HandleAsync(command, CancellationToken.None);
         var secondResult = await handler.HandleAsync(command, CancellationToken.None);
@@ -63,7 +63,7 @@ public sealed class CreateReportingPeriodHandlerTests(PostgreSqlFixture fixture)
     {
         var command = new CreateReportingPeriodCommand(ReportingEntityId.New(), new ReferencePeriod(2026, 9));
 
-        var handler = new CreateReportingPeriodHandler(_dbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
+        var handler = new CreateReportingPeriodHandler(DbContext, NullLogger<CreateReportingPeriodHandler>.Instance);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 

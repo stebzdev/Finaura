@@ -3,12 +3,14 @@ using Microsoft.OpenApi;
 
 namespace Finaura.Api.Common.OpenApi;
 
-public sealed class KeycloakSecuritySchemeTransformer(IConfiguration configuration) : IOpenApiDocumentTransformer
+internal sealed class KeycloakSecuritySchemeTransformer(IConfiguration configuration) : IOpenApiDocumentTransformer
 {
     public const string SchemeName = "OpenIdConnect";
 
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(document);
+
         var authority = configuration["Keycloak:Authority"] ?? throw new InvalidOperationException("Keycloak authority is not configured.");
 
         var realm = configuration["Keycloak:Realm"] ?? throw new InvalidOperationException("Keycloak realm is not configured.");
@@ -17,7 +19,7 @@ public sealed class KeycloakSecuritySchemeTransformer(IConfiguration configurati
 
         document.Components ??= new OpenApiComponents();
 
-        document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>
+        document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>(StringComparer.Ordinal)
         {
             [SchemeName] = new OpenApiSecurityScheme
             {

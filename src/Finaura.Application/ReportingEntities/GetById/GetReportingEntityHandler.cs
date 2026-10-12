@@ -9,6 +9,8 @@ public sealed class GetReportingEntityHandler(FinauraDbContext dbContext, Hybrid
 {
     public async Task<Result<GetReportingEntityResult>> HandleAsync(GetReportingEntityQuery query, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(query);
+
         var result = await cache.GetOrCreateAsync(
             $"reporting-entity:{query.Id.Value}",
             async cancellationToken =>

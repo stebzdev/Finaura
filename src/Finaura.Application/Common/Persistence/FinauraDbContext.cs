@@ -11,6 +11,8 @@ public sealed class FinauraDbContext(DbContextOptions<FinauraDbContext> options)
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FinauraDbContext).Assembly);
 
         base.OnModelCreating(modelBuilder);

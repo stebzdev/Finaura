@@ -12,9 +12,9 @@ public sealed class CreateReportingEntityEndpointTests(ApiFixture fixture) : Api
     [Fact]
     public async Task Create_WithValidRequest_ShouldReturnCreated()
     {
-        var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-entities")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         request.Content = JsonContent.Create(new
@@ -23,7 +23,7 @@ public sealed class CreateReportingEntityEndpointTests(ApiFixture fixture) : Api
             Code = "AFG"
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
@@ -36,9 +36,9 @@ public sealed class CreateReportingEntityEndpointTests(ApiFixture fixture) : Api
     [Fact]
     public async Task Create_WithDuplicateCode_ShouldReturnConflict()
     {
-        var firstRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-entities")
+        using var firstRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         firstRequest.Content = JsonContent.Create(new
@@ -47,13 +47,13 @@ public sealed class CreateReportingEntityEndpointTests(ApiFixture fixture) : Api
             Code = "AFG"
         });
 
-        var firstResponse = await _client.SendAsync(firstRequest);
+        using var firstResponse = await Client.SendAsync(firstRequest);
 
         Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
 
-        var secondRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-entities")
+        using var secondRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         secondRequest.Content = JsonContent.Create(new
@@ -62,7 +62,7 @@ public sealed class CreateReportingEntityEndpointTests(ApiFixture fixture) : Api
             Code = "AFG"
         });
 
-        var response = await _client.SendAsync(secondRequest);
+        using var response = await Client.SendAsync(secondRequest);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -70,9 +70,9 @@ public sealed class CreateReportingEntityEndpointTests(ApiFixture fixture) : Api
     [Fact]
     public async Task Create_WithInvalidCode_ShouldReturnBadRequest()
     {
-        var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-entities")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         request.Content = JsonContent.Create(new
@@ -81,7 +81,7 @@ public sealed class CreateReportingEntityEndpointTests(ApiFixture fixture) : Api
             Code = " "
         });
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

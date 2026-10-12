@@ -3,7 +3,7 @@ using Scalar.AspNetCore;
 
 namespace Finaura.Api.Common.Extensions;
 
-public static class OpenApiExtensions
+internal static class OpenApiExtensions
 {
     public static IServiceCollection AddFinauraOpenApi(this IServiceCollection services)
     {

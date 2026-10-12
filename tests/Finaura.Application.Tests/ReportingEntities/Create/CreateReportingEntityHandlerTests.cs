@@ -17,13 +17,13 @@ public sealed class CreateReportingEntityHandlerTests(PostgreSqlFixture fixture)
     {
         var command = new CreateReportingEntityCommand(name, new ReportingEntityCode(codeValue));
 
-        var handler = new CreateReportingEntityHandler(_dbContext, NullLogger<CreateReportingEntityHandler>.Instance);
+        var handler = new CreateReportingEntityHandler(DbContext, NullLogger<CreateReportingEntityHandler>.Instance);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
 
-        var reportingEntity = await _dbContext.ReportingEntities.SingleAsync(x => x.Id == result.Value.Id);
+        var reportingEntity = await DbContext.ReportingEntities.SingleAsync(x => x.Id == result.Value.Id);
 
         Assert.Equal(name, reportingEntity.Name);
         Assert.Equal(command.Code, reportingEntity.Code);
@@ -36,7 +36,7 @@ public sealed class CreateReportingEntityHandlerTests(PostgreSqlFixture fixture)
     {
         var command = new CreateReportingEntityCommand(name, new ReportingEntityCode(codeValue));
 
-        var handler = new CreateReportingEntityHandler(_dbContext, NullLogger<CreateReportingEntityHandler>.Instance);
+        var handler = new CreateReportingEntityHandler(DbContext, NullLogger<CreateReportingEntityHandler>.Instance);
 
         var firstResult = await handler.HandleAsync(command, CancellationToken.None);
         var secondResult = await handler.HandleAsync(command, CancellationToken.None);

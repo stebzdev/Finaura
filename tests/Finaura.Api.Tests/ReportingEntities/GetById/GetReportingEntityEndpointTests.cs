@@ -10,15 +10,13 @@ namespace Finaura.Api.Tests.ReportingEntities.GetById;
 [Collection(ApiTestCollection.Name)]
 public sealed class GetReportingEntityEndpointTests(ApiFixture fixture) : ApiIntegrationTest(fixture)
 {
-    private readonly ApiFixture _fixture = fixture ?? throw new ArgumentNullException(nameof(fixture));
-
     [Theory]
     [InlineData("AFG", "Aurora Financial Group")]
     public async Task Get_WithExistingEntity_ShouldReturnOk(string code, string name)
     {
-        var createRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            "/api/reporting-entities")
+        using var createRequest = new HttpRequestMessage(
+                HttpMethod.Post,
+                new Uri("/api/reporting-entities", UriKind.Relative))
             .AuthenticateAsTestUser(ApplicationRoles.Admin);
 
         createRequest.Content = JsonContent.Create(new
@@ -27,7 +25,7 @@ public sealed class GetReportingEntityEndpointTests(ApiFixture fixture) : ApiInt
             Code = code
         });
 
-        var createResponse = await _client.SendAsync(createRequest);
+        using var createResponse = await Client.SendAsync(createRequest);
 
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
 
@@ -35,12 +33,12 @@ public sealed class GetReportingEntityEndpointTests(ApiFixture fixture) : ApiInt
 
         Assert.NotNull(createdEntity);
 
-        var getRequest = new HttpRequestMessage(
-            HttpMethod.Get,
-            $"/api/reporting-entities/{createdEntity.Id}")
+        using var getRequest = new HttpRequestMessage(
+                HttpMethod.Get,
+                new Uri($"/api/reporting-entities/{createdEntity.Id}", UriKind.Relative))
             .AuthenticateAsTestUser();
 
-        var response = await _client.SendAsync(getRequest);
+        using var response = await Client.SendAsync(getRequest);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -57,12 +55,12 @@ public sealed class GetReportingEntityEndpointTests(ApiFixture fixture) : ApiInt
     {
         var id = Guid.NewGuid();
 
-        var request = new HttpRequestMessage(
-            HttpMethod.Get,
-            $"/api/reporting-entities/{id}")
+        using var request = new HttpRequestMessage(
+                HttpMethod.Get,
+                new Uri($"/api/reporting-entities/{id}", UriKind.Relative))
             .AuthenticateAsTestUser();
 
-        var response = await _client.SendAsync(request);
+        using var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -72,7 +70,7 @@ public sealed class GetReportingEntityEndpointTests(ApiFixture fixture) : ApiInt
     {
         var id = Guid.NewGuid();
 
-        var response = await _client.GetAsync($"/api/reporting-entities/{id}");
+        var response = await Client.GetAsync(new Uri($"/api/reporting-entities/{id}", UriKind.Relative));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
