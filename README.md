@@ -32,6 +32,11 @@ Finaura aims to demonstrate:
 -   Versioned container images published to GitHub Container Registry
 -   External service integration
 -   Continuous integration and production-oriented development practices
+-   Shared build configuration through `Directory.Build.props`
+-   Central Package Management
+-   Shared MSBuild configuration through `Directory.Build.props`
+-   Repository-wide code style rules through `.editorconfig` through `Directory.Packages.props`
+-   Consistent code style and formatting through `.editorconfig`
 
 The project is developed incrementally, introducing new technologies and
 architectural patterns only when they provide a concrete benefit.
@@ -68,6 +73,8 @@ The application currently includes:
 -   OpenAPI documentation
 -   Scalar API documentation
 -   Central Package Management
+-   Shared MSBuild configuration through `Directory.Build.props`
+-   Repository-wide code style rules through `.editorconfig`
 -   Domain unit tests
 -   Application integration tests using Testcontainers and Respawn
 -   API integration tests covering endpoints, authentication and
@@ -494,6 +501,9 @@ It currently coordinates:
 -   Redis
 -   Keycloak
 -   Seq
+-   NuGet Central Package Management
+-   Shared MSBuild configuration
+-   EditorConfig
 -   Entity Framework Core database migrations
 
 Aspire manages service discovery, connection strings and startup
@@ -795,6 +805,7 @@ includes:
 -   ASP.NET Core request tracing
 -   `HttpClient` tracing
 -   Entity Framework Core / PostgreSQL tracing
+-   Redis tracing
 -   ASP.NET Core metrics
 -   `HttpClient` metrics
 -   .NET runtime metrics
@@ -815,7 +826,7 @@ structured property.
 
 Distributed traces correlate incoming HTTP requests with downstream operations,
 including database commands executed by Entity Framework Core against
-PostgreSQL.
+PostgreSQL and distributed cache operations executed against Redis.
 
 Database query parameter values are not collected by default because they may
 contain sensitive data. They can be enabled explicitly for local Development
@@ -850,17 +861,43 @@ API documentation is generated from the application's actual endpoint
 definitions rather than maintained as a separate manual API
 specification.
 
-## Central Package Management
+## Shared build, package and code style configuration
+
+Finaura centralizes common build settings, NuGet package versions and code style
+rules at repository level.
+
+### Directory.Build.props
+
+`Directory.Build.props` defines shared MSBuild configuration that is applied
+automatically to projects in the solution.
+
+It is used for cross-project build conventions such as compiler settings,
+nullable reference types, implicit usings, warnings treated as errors and
+common analysis rules.
+
+This keeps build behaviour consistent and avoids duplicating the same settings
+across individual project files.
+
+### Directory.Packages.props
 
 NuGet package versions are managed centrally using
-`Directory.Packages.props`.
+`Directory.Packages.props` and NuGet Central Package Management.
 
 Individual project files declare their package dependencies without
-repeating package versions, while the solution-level configuration
-defines the versions used across the repository.
+repeating package versions, while the repository-level configuration defines
+the versions used across the solution.
 
-This keeps dependency versions consistent and makes package upgrades
-easier to review and maintain.
+This keeps dependency versions consistent and makes package upgrades easier to
+review and maintain.
+
+### .editorconfig
+
+The repository includes an `.editorconfig` file to keep formatting and code
+style rules consistent across editors and IDEs.
+
+It defines shared conventions for areas such as indentation, whitespace,
+language style and analyzer preferences, helping keep the codebase consistent
+independently of individual developer environment settings.
 
 ## Technology stack
 
@@ -889,6 +926,9 @@ Finaura currently uses:
 -   GitHub Container Registry
 -   OpenTelemetry
 -   Seq
+-   NuGet Central Package Management
+-   Shared MSBuild configuration
+-   EditorConfig
 
 Additional technologies may be introduced as the project evolves:
 
@@ -1080,6 +1120,7 @@ according to the requirements of each use case.
 -   [x] Configure Clean Architecture dependencies
 -   [x] Add shared build configuration
 -   [x] Add Central Package Management
+-   [x] Add EditorConfig code style rules
 -   [x] Add architecture tests
 -   [x] Add .NET Aspire for local orchestration
 
