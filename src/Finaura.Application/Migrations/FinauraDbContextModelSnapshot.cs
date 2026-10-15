@@ -46,6 +46,33 @@ namespace Finaura.Application.Migrations
                     b.ToTable("reporting_entities", (string)null);
                 });
 
+            modelBuilder.Entity("Finaura.Domain.ReportingImports.ReportingImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("ReportingPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportingPeriodId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("reporting_imports", (string)null);
+                });
+
             modelBuilder.Entity("Finaura.Domain.ReportingPeriods.ReportingPeriod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -78,6 +105,15 @@ namespace Finaura.Application.Migrations
                     b.ToTable("reporting_periods", (string)null);
                 });
 
+            modelBuilder.Entity("Finaura.Domain.ReportingImports.ReportingImport", b =>
+                {
+                    b.HasOne("Finaura.Domain.ReportingPeriods.ReportingPeriod", null)
+                        .WithMany("Imports")
+                        .HasForeignKey("ReportingPeriodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Finaura.Domain.ReportingPeriods.ReportingPeriod", b =>
                 {
                     b.HasOne("Finaura.Domain.ReportingEntities.ReportingEntity", null)
@@ -85,6 +121,11 @@ namespace Finaura.Application.Migrations
                         .HasForeignKey("ReportingEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Finaura.Domain.ReportingPeriods.ReportingPeriod", b =>
+                {
+                    b.Navigation("Imports");
                 });
 #pragma warning restore 612, 618
         }

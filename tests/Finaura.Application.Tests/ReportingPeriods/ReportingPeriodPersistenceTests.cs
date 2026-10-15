@@ -6,8 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Finaura.Application.Tests.ReportingPeriods;
 
 [Collection(IntegrationTestCollection.Name)]
-public sealed class ReportingPeriodPersistenceTests(PostgreSqlFixture fixture)
-    : ApplicationIntegrationTest(fixture)
+public sealed class ReportingPeriodPersistenceTests(PostgreSqlFixture fixture) : ApplicationIntegrationTest(fixture)
 {
     [Fact]
     public async Task Save_WithDuplicateReferencePeriod_ShouldThrowDbUpdateException()

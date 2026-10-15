@@ -22,9 +22,9 @@ public sealed class CreateReportingPeriodHandler(
 
         if (!reportingEntityExists)
         {
-            CreateReportingPeriodLog.ReportingEntityNotFound(logger, command.ReportingEntityId.Value);
+            CreateReportingPeriodLogs.ReportingEntityNotFound(logger, command.ReportingEntityId.Value);
 
-            return Result<CreateReportingPeriodResult>.Failure(CreateReportingPeriodErrors.ReportingEntityNotFound);
+            return CreateReportingPeriodErrors.ReportingEntityNotFound;
         }
 
         var alreadyExists = await dbContext.ReportingPeriods.AnyAsync(
@@ -35,9 +35,9 @@ public sealed class CreateReportingPeriodHandler(
 
         if (alreadyExists)
         {
-            CreateReportingPeriodLog.AlreadyExists(logger, command.ReportingEntityId.Value, command.ReferencePeriod.Year, command.ReferencePeriod.Month);
+            CreateReportingPeriodLogs.AlreadyExists(logger, command.ReportingEntityId.Value, command.ReferencePeriod.Year, command.ReferencePeriod.Month);
 
-            return Result<CreateReportingPeriodResult>.Failure(CreateReportingPeriodErrors.AlreadyExists);
+            return CreateReportingPeriodErrors.AlreadyExists;
         }
 
         var reportingPeriod = ReportingPeriod.Create(
@@ -47,7 +47,7 @@ public sealed class CreateReportingPeriodHandler(
         dbContext.ReportingPeriods.Add(reportingPeriod);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        CreateReportingPeriodLog.Created(logger, reportingPeriod.Id.Value, reportingPeriod.ReportingEntityId.Value, reportingPeriod.ReferencePeriod.Year, reportingPeriod.ReferencePeriod.Month);
+        CreateReportingPeriodLogs.Created(logger, reportingPeriod.Id.Value, reportingPeriod.ReportingEntityId.Value, reportingPeriod.ReferencePeriod.Year, reportingPeriod.ReferencePeriod.Month);
 
         var response = new CreateReportingPeriodResult(reportingPeriod.Id);
         return Result<CreateReportingPeriodResult>.Success(response);

@@ -26,7 +26,7 @@ public sealed class GlobalExceptionHandlerTests(ApiFixture fixture) : ApiIntegra
         request.Content = JsonContent.Create(new
         {
             Name = "Aurora Financial Group",
-            Code = ""
+            Code = "",
         });
 
         using var response = await Client.SendAsync(request);

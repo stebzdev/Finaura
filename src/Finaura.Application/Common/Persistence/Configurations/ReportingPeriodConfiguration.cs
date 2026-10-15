@@ -42,6 +42,14 @@ public sealed class ReportingPeriodConfiguration : IEntityTypeConfiguration<Repo
             .HasForeignKey(x => x.ReportingEntityId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasMany(x => x.Imports)
+            .WithOne()
+            .HasForeignKey("ReportingPeriodId")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(x => x.Imports)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);   
+
         // The unique index on ReportingEntityId, ReferenceYear and ReferenceMonth
         // is preserved in the database by the existing migration.
         // EF Core 10 cannot define an index over ReferencePeriod complex type properties.

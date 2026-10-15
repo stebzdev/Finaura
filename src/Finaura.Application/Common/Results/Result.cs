@@ -49,4 +49,14 @@ public sealed class Result<T> : Result
     }
     public static Result<T> Success(T value) => new(true, value, null);
     public static Result<T> Failure(Error error) => new(false, default, error);
+
+    public static implicit operator Result<T>(Error error)
+    {
+        return Result<T>.Failure(error);
+    }
+
+    public Result<T> ToResult(Error error)
+    {
+        return error;
+    }
 }

@@ -3,6 +3,7 @@ using Finaura.Application.Common.Caching;
 using Finaura.Application.Common.Persistence;
 using Finaura.Application.ReportingEntities.Create;
 using Finaura.Application.ReportingEntities.GetById;
+using Finaura.Application.ReportingImports.Register;
 using Finaura.Application.ReportingPeriods.Create;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -37,6 +38,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<CreateReportingPeriodHandler>();
         services.AddScoped<CreateReportingEntityHandler>();
         services.AddScoped<GetReportingEntityHandler>();
+        services.AddScoped<RegisterReportingImportHandler>();
+
+        services.AddSingleton(TimeProvider.System);
 
         return services;
     }

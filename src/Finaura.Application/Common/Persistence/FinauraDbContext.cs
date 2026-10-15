@@ -1,4 +1,5 @@
 ﻿using Finaura.Domain.ReportingEntities;
+using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ public sealed class FinauraDbContext(DbContextOptions<FinauraDbContext> options)
 {
     public DbSet<ReportingPeriod> ReportingPeriods => Set<ReportingPeriod>();
     public DbSet<ReportingEntity> ReportingEntities => Set<ReportingEntity>();
+    public DbSet<ReportingImport> ReportingImports => Set<ReportingImport>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

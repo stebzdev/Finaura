@@ -26,7 +26,7 @@ public sealed class GetReportingEntityHandler(FinauraDbContext dbContext, Hybrid
 
         if (result is null)
         {
-            return Result<GetReportingEntityResult>.Failure(ReportingEntityErrors.NotFound);
+            return ReportingEntityErrors.NotFound;
         }
 
         return Result<GetReportingEntityResult>.Success(result);
