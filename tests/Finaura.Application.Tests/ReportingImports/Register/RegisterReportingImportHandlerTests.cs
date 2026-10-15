@@ -15,11 +15,15 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
     {
         var reportingPeriod = await CreateReportingPeriodAsync();
 
+        var storage = new FakeReportingImportStorage();
+        await using var content = new MemoryStream("fake excel content"u8.ToArray());
+
         var command = new RegisterReportingImportCommand(
             reportingPeriod.Id,
-            "positions.xlsx");
+            "positions.xlsx",
+            content);
 
-        var handler = CreateHandler();
+        var handler = CreateHandler(storage);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -38,6 +42,7 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal(reportingPeriod.Id, reportingImport.ReportingPeriodId);
         Assert.Equal(1, reportingImport.Version);
         Assert.Equal("positions.xlsx", reportingImport.OriginalFileName);
+        Assert.Equal("fake excel content"u8.ToArray(), storage.Content);
         Assert.Equal(ReportingStatus.Imported, persistedReportingPeriod.Status);
     }
 
@@ -46,20 +51,27 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
     {
         var reportingPeriod = await CreateReportingPeriodAsync();
 
-        var handler = CreateHandler();
+        var storage = new FakeReportingImportStorage();
+        var handler = CreateHandler(storage);
+
+        await using var firstContent = new MemoryStream("first import"u8.ToArray());
 
         var firstResult = await handler.HandleAsync(
             new RegisterReportingImportCommand(
                 reportingPeriod.Id,
-                "positions-v1.xlsx"),
+                "positions-v1.xlsx",
+                firstContent),
             CancellationToken.None);
 
         DbContext.ChangeTracker.Clear();
 
+        await using var secondContent = new MemoryStream("second import"u8.ToArray());
+
         var secondResult = await handler.HandleAsync(
             new RegisterReportingImportCommand(
                 reportingPeriod.Id,
-                "positions-v2.xlsx"),
+                "positions-v2.xlsx",
+                secondContent),
             CancellationToken.None);
 
         Assert.True(firstResult.IsSuccess);
@@ -76,18 +88,29 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
             .ToListAsync();
 
         Assert.Equal(2, imports.Count);
+
+        Assert.Equal(firstResult.Value.Id, imports[0].Id);
+        Assert.Equal(1, imports[0].Version);
         Assert.Equal("positions-v1.xlsx", imports[0].OriginalFileName);
+
+        Assert.Equal(secondResult.Value.Id, imports[1].Id);
+        Assert.Equal(2, imports[1].Version);
         Assert.Equal("positions-v2.xlsx", imports[1].OriginalFileName);
     }
 
     [Fact]
     public async Task HandleAsync_WhenReportingPeriodDoesNotExist_ShouldReturnFailure()
     {
+        var storage = new FakeReportingImportStorage();
+
+        await using var content = new MemoryStream();
+
         var command = new RegisterReportingImportCommand(
             ReportingPeriodId.New(),
-            "positions.xlsx");
+            "positions.xlsx",
+            content);
 
-        var handler = CreateHandler();
+        var handler = CreateHandler(storage);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -95,10 +118,11 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal(RegisterReportingImportErrors.ReportingPeriodNotFound, result.Error);
     }
 
-    private RegisterReportingImportHandler CreateHandler()
+    private RegisterReportingImportHandler CreateHandler(FakeReportingImportStorage storage)
     {
         return new RegisterReportingImportHandler(
             DbContext,
+            storage,
             TimeProvider.System,
             NullLogger<RegisterReportingImportHandler>.Instance);
     }

@@ -1,5 +1,6 @@
 ﻿using Finaura.Application.Common.Persistence;
 using Finaura.Application.Common.Results;
+using Finaura.Application.ReportingImports.Storage;
 using Finaura.Application.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -8,6 +9,7 @@ namespace Finaura.Application.ReportingImports.Register;
 
 public sealed class RegisterReportingImportHandler(
     FinauraDbContext dbContext,
+    IReportingImportStorage storage,
     TimeProvider timeProvider,
     ILogger<RegisterReportingImportHandler> logger)
 {
@@ -29,6 +31,13 @@ public sealed class RegisterReportingImportHandler(
         }
 
         var reportingImport = reportingPeriod.RegisterImport(command.OriginalFileName, timeProvider.GetUtcNow());
+
+        await storage.SaveAsync(
+            reportingPeriod.Id,
+            reportingImport.Id,
+            reportingImport.OriginalFileName,
+            command.Content,
+            cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
