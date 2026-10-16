@@ -44,6 +44,9 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal("positions.xlsx", reportingImport.OriginalFileName);
         Assert.Equal("fake excel content"u8.ToArray(), storage.Content);
         Assert.Equal(ReportingStatus.Imported, persistedReportingPeriod.Status);
+
+        Assert.Equal(1, storage.SaveCallCount);
+        Assert.Equal(0, storage.DeleteCallCount);
     }
 
     [Fact]
@@ -96,6 +99,9 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal(secondResult.Value.Id, imports[1].Id);
         Assert.Equal(2, imports[1].Version);
         Assert.Equal("positions-v2.xlsx", imports[1].OriginalFileName);
+
+        Assert.Equal(2, storage.SaveCallCount);
+        Assert.Equal(0, storage.DeleteCallCount);
     }
 
     [Fact]
@@ -116,6 +122,9 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
 
         Assert.True(result.IsFailure);
         Assert.Equal(RegisterReportingImportErrors.ReportingPeriodNotFound, result.Error);
+
+        Assert.Equal(0, storage.SaveCallCount);
+        Assert.Equal(0, storage.DeleteCallCount);
     }
 
     private RegisterReportingImportHandler CreateHandler(FakeReportingImportStorage storage)
@@ -125,6 +134,74 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
             storage,
             TimeProvider.System,
             NullLogger<RegisterReportingImportHandler>.Instance);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenFileSaveFails_ShouldNotPersistImport()
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+
+        var storage = new FakeReportingImportStorage(throwOnSave: true);
+        var handler = CreateHandler(storage);
+
+        await using var content = new MemoryStream("fake content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(
+            reportingPeriod.Id,
+            "positions.xlsx",
+            content);
+
+        await Assert.ThrowsAsync<IOException>(
+            () => handler.HandleAsync(command, CancellationToken.None));
+
+        Assert.Equal(1, storage.SaveCallCount);
+        Assert.Equal(0, storage.DeleteCallCount);
+
+        DbContext.ChangeTracker.Clear();
+
+        var persistedReportingPeriod = await DbContext.ReportingPeriods
+            .Include(x => x.Imports)
+            .SingleAsync(x => x.Id == reportingPeriod.Id);
+
+        Assert.Equal(ReportingStatus.Draft, persistedReportingPeriod.Status);
+        Assert.Empty(persistedReportingPeriod.Imports);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenDatabaseSaveFails_ShouldDeleteSavedFile()
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+
+        using var cancellationTokenSource = new CancellationTokenSource();
+
+        var storage = new FakeReportingImportStorage(cancelAfterSave: cancellationTokenSource);
+
+        var handler = CreateHandler(storage);
+
+        await using var content = new MemoryStream("fake content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(
+            reportingPeriod.Id,
+            "positions.xlsx",
+            content);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => handler.HandleAsync(
+                command,
+                cancellationTokenSource.Token));
+
+        Assert.Equal(1, storage.SaveCallCount);
+        Assert.Equal(1, storage.DeleteCallCount);
+        Assert.Null(storage.Content);
+
+        DbContext.ChangeTracker.Clear();
+
+        var persistedReportingPeriod = await DbContext.ReportingPeriods
+            .Include(x => x.Imports)
+            .SingleAsync(x => x.Id == reportingPeriod.Id);
+
+        Assert.Equal(ReportingStatus.Draft, persistedReportingPeriod.Status);
+        Assert.Empty(persistedReportingPeriod.Imports);
     }
 
     private async Task<ReportingPeriod> CreateReportingPeriodAsync()

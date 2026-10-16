@@ -11,4 +11,10 @@ public interface IReportingImportStorage
         string originalFileName,
         Stream content,
         CancellationToken cancellationToken);
+
+    Task DeleteAsync(
+        ReportingPeriodId reportingPeriodId,
+        ReportingImportId reportingImportId,
+        string originalFileName,
+        CancellationToken cancellationToken);
 }

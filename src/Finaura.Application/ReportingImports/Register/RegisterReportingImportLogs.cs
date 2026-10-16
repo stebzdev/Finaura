@@ -13,4 +13,22 @@ internal static partial class RegisterReportingImportLogs
         Guid reportingImportId,
         int version,
         Guid reportingPeriodId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Failed to register reporting import {ReportingImportId}")]
+    internal static partial void LogReportingImportFailed(
+        ILogger logger,
+        Guid reportingImportId,
+        Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Failed to clean up file for reporting import {ReportingImportId}")]
+    internal static partial void LogFileCleanupFailed(
+        ILogger logger,
+        Guid reportingImportId,
+        Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Failed to rollback database transaction for reporting import {ReportingImportId}")]
+    internal static partial void LogDatabaseRollbackFailed(
+        ILogger logger,
+        Guid reportingImportId,
+        Exception exception);
 }

@@ -4,7 +4,9 @@ using Finaura.Domain.ReportingPeriods;
 
 namespace Finaura.Application.Tests.Setup;
 
-internal sealed class FakeReportingImportStorage : IReportingImportStorage
+internal sealed class FakeReportingImportStorage(
+    bool throwOnSave = false,
+    CancellationTokenSource? cancelAfterSave = null) : IReportingImportStorage
 {
     public ReportingPeriodId? ReportingPeriodId { get; private set; }
 
@@ -14,6 +16,10 @@ internal sealed class FakeReportingImportStorage : IReportingImportStorage
 
     public byte[]? Content { get; private set; }
 
+    public int SaveCallCount { get; private set; }
+
+    public int DeleteCallCount { get; private set; }
+
     public async Task SaveAsync(
         ReportingPeriodId reportingPeriodId,
         ReportingImportId reportingImportId,
@@ -21,6 +27,13 @@ internal sealed class FakeReportingImportStorage : IReportingImportStorage
         Stream content,
         CancellationToken cancellationToken)
     {
+        SaveCallCount++;
+
+        if (throwOnSave)
+        {
+            throw new IOException("Simulated storage failure.");
+        }
+
         ReportingPeriodId = reportingPeriodId;
         ReportingImportId = reportingImportId;
         OriginalFileName = originalFileName;
@@ -30,5 +43,28 @@ internal sealed class FakeReportingImportStorage : IReportingImportStorage
         await content.CopyToAsync(memoryStream, cancellationToken);
 
         Content = memoryStream.ToArray();
+
+        if (cancelAfterSave is not null)
+        {
+            await cancelAfterSave.CancelAsync();
+        }
+    }
+
+    public Task DeleteAsync(
+        ReportingPeriodId reportingPeriodId,
+        ReportingImportId reportingImportId,
+        string originalFileName,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        DeleteCallCount++;
+
+        ReportingPeriodId = reportingPeriodId;
+        ReportingImportId = reportingImportId;
+        OriginalFileName = originalFileName;
+        Content = null;
+
+        return Task.CompletedTask;
     }
 }
