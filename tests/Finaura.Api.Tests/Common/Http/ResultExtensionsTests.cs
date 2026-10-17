@@ -1,5 +1,5 @@
-﻿using Finaura.Application.Common.Results;
-using Finaura.Api.Common.Http;
+﻿using Finaura.Api.Common.Http;
+using Finaura.Application.Common.Results;
 
 namespace Finaura.Api.Tests.Common.Http;
 
