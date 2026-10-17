@@ -1,14 +1,21 @@
-﻿using Finaura.Domain.ReportingEntities;
+﻿using System.Diagnostics.CodeAnalysis;
+using Finaura.Domain.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Finaura.Application.Common.Persistence.Configurations;
 
+[SuppressMessage(
+    "Performance",
+    "CA1812:Avoid uninstantiated internal classes",
+    Justification = "The configuration is discovered and instantiated by Entity Framework Core.")]
 public sealed class ReportingPeriodConfiguration : IEntityTypeConfiguration<ReportingPeriod>
 {
     public void Configure(EntityTypeBuilder<ReportingPeriod> builder)
     {
+        ArgumentNullException.ThrowIfNull(builder);
+
         builder.ToTable("reporting_periods");
 
         builder.HasKey(x => x.Id);
@@ -48,7 +55,7 @@ public sealed class ReportingPeriodConfiguration : IEntityTypeConfiguration<Repo
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(x => x.Imports)
-            .UsePropertyAccessMode(PropertyAccessMode.Field);   
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // The unique index on ReportingEntityId, ReferenceYear and ReferenceMonth
         // is preserved in the database by the existing migration.

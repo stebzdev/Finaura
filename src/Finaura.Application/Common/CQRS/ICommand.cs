@@ -1,5 +1,3 @@
 ﻿namespace Finaura.Application.Common.CQRS;
 
-public interface ICommand<TResponse>
-{
-}
+public interface ICommand<TResponse>;

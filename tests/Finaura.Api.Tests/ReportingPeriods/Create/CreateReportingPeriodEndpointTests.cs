@@ -24,7 +24,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
         {
             ReportingEntityId = reportingEntityId,
             ReferenceYear = 2026,
-            ReferenceMonth = 9
+            ReferenceMonth = 9,
         });
 
         using var response = await Client.SendAsync(request);
@@ -49,7 +49,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
         {
             ReportingEntityId = Guid.NewGuid(),
             ReferenceYear = 2026,
-            ReferenceMonth = 9
+            ReferenceMonth = 9,
         });
 
         using var response = await Client.SendAsync(request);
@@ -70,7 +70,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
         {
             ReportingEntityId = reportingEntityId,
             ReferenceYear = 2026,
-            ReferenceMonth = 9
+            ReferenceMonth = 9,
         });
 
         using var firstResponse = await Client.SendAsync(firstRequest);
@@ -86,7 +86,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
         {
             ReportingEntityId = reportingEntityId,
             ReferenceYear = 2026,
-            ReferenceMonth = 9
+            ReferenceMonth = 9,
         });
 
         using var response = await Client.SendAsync(secondRequest);
@@ -104,7 +104,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
         request.Content = JsonContent.Create(new
         {
             Name = "Aurora Financial Group",
-            Code = "AFG"
+            Code = "AFG",
         });
 
         using var response = await Client.SendAsync(request);
@@ -132,7 +132,7 @@ public sealed class CreateReportingPeriodEndpointTests(ApiFixture fixture) : Api
         {
             ReportingEntityId = reportingEntityId,
             ReferenceYear = 2026,
-            ReferenceMonth = 13
+            ReferenceMonth = 13,
         });
 
         using var response = await Client.SendAsync(request);

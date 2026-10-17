@@ -1,10 +1,15 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+﻿using System.Diagnostics.CodeAnalysis;
 using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Finaura.Application.Common.Persistence.Configurations;
 
+[SuppressMessage(
+    "Performance",
+    "CA1812:Avoid uninstantiated internal classes",
+    Justification = "The configuration is discovered and instantiated by Entity Framework Core.")]
 internal sealed class ReportingImportConfiguration : IEntityTypeConfiguration<ReportingImport>
 {
     public void Configure(EntityTypeBuilder<ReportingImport> builder)

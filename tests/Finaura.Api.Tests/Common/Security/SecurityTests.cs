@@ -18,7 +18,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
             {
                 ReportingEntityId = Guid.NewGuid(),
                 ReferenceYear = 2026,
-                ReferenceMonth = 9
+                ReferenceMonth = 9,
             });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -35,7 +35,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
         request.Content = JsonContent.Create(new
         {
             Name = "Aurora Financial Group",
-            Code = "AUTH-TEST"
+            Code = "AUTH-TEST",
         });
 
         using var response = await Client.SendAsync(request);
@@ -72,7 +72,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
         createEntityRequest.Content = JsonContent.Create(new
         {
             Name = "Aurora Financial Group",
-            Code = "AUTH-PERIOD"
+            Code = "AUTH-PERIOD",
         });
 
         using var createEntityResponse = await Client.SendAsync(createEntityRequest);
@@ -92,7 +92,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
         {
             ReportingEntityId = entity.Id,
             ReferenceYear = 2026,
-            ReferenceMonth = 9
+            ReferenceMonth = 9,
         });
 
         using var response = await Client.SendAsync(createPeriodRequest);
@@ -112,7 +112,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiIntegrationTest(fixtu
         {
             ReportingEntityId = Guid.NewGuid(),
             ReferenceYear = 2026,
-            ReferenceMonth = 9
+            ReferenceMonth = 9,
         });
 
         using var response = await Client.SendAsync(request);

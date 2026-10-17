@@ -198,7 +198,7 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
 
         var persistedReportingPeriod = await DbContext.ReportingPeriods
             .Include(x => x.Imports)
-            .SingleAsync(x => x.Id == reportingPeriod.Id);
+            .SingleAsync(x => x.Id == reportingPeriod.Id, CancellationToken.None);
 
         Assert.Equal(ReportingStatus.Draft, persistedReportingPeriod.Status);
         Assert.Empty(persistedReportingPeriod.Imports);

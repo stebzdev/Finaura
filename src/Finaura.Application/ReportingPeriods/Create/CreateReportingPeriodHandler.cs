@@ -4,12 +4,11 @@ using Finaura.Application.Common.Results;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace Finaura.Application.ReportingPeriods.Create;
 
 public sealed class CreateReportingPeriodHandler(
-    FinauraDbContext dbContext, 
+    FinauraDbContext dbContext,
     ILogger<CreateReportingPeriodHandler> logger) : ICommandHandler<CreateReportingPeriodCommand, CreateReportingPeriodResult>
 {
     public async Task<Result<CreateReportingPeriodResult>> HandleAsync(CreateReportingPeriodCommand command, CancellationToken cancellationToken)

@@ -8,5 +8,5 @@ public enum ReportingStatus
     ValidationFailed,
     Validated,
     Approved,
-    Submitted
+    Submitted,
 }

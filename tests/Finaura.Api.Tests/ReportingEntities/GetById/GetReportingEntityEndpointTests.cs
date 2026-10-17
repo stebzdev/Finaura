@@ -22,7 +22,7 @@ public sealed class GetReportingEntityEndpointTests(ApiFixture fixture) : ApiInt
         createRequest.Content = JsonContent.Create(new
         {
             Name = name,
-            Code = code
+            Code = code,
         });
 
         using var createResponse = await Client.SendAsync(createRequest);

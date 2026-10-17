@@ -20,7 +20,7 @@ public sealed class FinauraApiFactory(PostgreSqlFixture postgresFixture) : WebAp
             configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
-                    ["ConnectionStrings:FinauraDb"] = postgresFixture.ConnectionString
+                    ["ConnectionStrings:FinauraDb"] = postgresFixture.ConnectionString,
                 });
         });
 

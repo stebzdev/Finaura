@@ -1,5 +1,3 @@
 ﻿namespace Finaura.Application.Common.CQRS;
 
-public interface IQuery<TResponse>
-{
-}
+public interface IQuery<TResponse>;
