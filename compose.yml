@@ -68,6 +68,8 @@ services:
       Keycloak__Issuer: "http://localhost:8080/realms/finaura"
       services__keycloak__http__0: "http://keycloak:8080"
 
+      ReportingImportStorage__BasePath: /app/imports
+
     depends_on:
       finaura-migrations:
         condition: service_completed_successfully
@@ -76,7 +78,11 @@ services:
       keycloak:
         condition: service_started
 
+    volumes:
+      - reporting-imports:/app/imports
+
 volumes:
   finaura-postgres-data:
   finaura-keycloak-data:
   starter-seq-data:
+  reporting-imports:
