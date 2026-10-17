@@ -279,13 +279,13 @@ dotnet_diagnostic.CA1812.severity = none   # Registered and instantiated through
 dotnet_diagnostic.CA1812.severity = none   # OpenAPI components are instantiated through dependency injection
 
 # EF Core configurations
-[src/Finaura.Domain/Configurations/*.cs]
+[src/Finaura.Application/Configurations/*.cs]
 dotnet_diagnostic.CA1062.severity = none   # EF Core supplies non-null framework arguments
 dotnet_diagnostic.CA1812.severity = none   # EF Core instantiates configuration types via reflection
 dotnet_diagnostic.RCS1170.severity = none  # EF Core entities intentionally use private setters for materialization.
 
 # EF Core generated migrations
-[**/Migrations/*.cs]
+[src/Finaura.Application/Migrations/*.cs]
 generated_code = true
 dotnet_diagnostic.IDE0161.severity = none  # Convert to file-scoped namespace
 dotnet_diagnostic.CA1861.severity = none   # Avoid constant arrays as arguments
@@ -302,4 +302,5 @@ dotnet_diagnostic.CA1711.severity = none   # "Collection" is valid terminology f
 
 # Deprecated analyzer rules
 
-dotnet_diagnostic.MA0038.severity = none   #MA0038 is deprecated. CA1822 provides the equivalent rule for detecting instance methods that can be made static.
+dotnet_diagnostic.MA0038.severity = none   # MA0038 is deprecated. CA1822 provides the equivalent rule for detecting instance methods that can be made static.
+dotnet_diagnostic.MA0018.severity = none   # MA0018 is deprecated. CA1000 provides the equivalent rule for static members declared on generic types.
