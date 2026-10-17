@@ -6,10 +6,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Finaura.Application.Common.Persistence.Configurations;
 
-[SuppressMessage(
-    "Performance",
-    "CA1812:Avoid uninstantiated internal classes",
-    Justification = "The configuration is discovered and instantiated by Entity Framework Core.")]
 public sealed class ReportingPeriodConfiguration : IEntityTypeConfiguration<ReportingPeriod>
 {
     public void Configure(EntityTypeBuilder<ReportingPeriod> builder)
