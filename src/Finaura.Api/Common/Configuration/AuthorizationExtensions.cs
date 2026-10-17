@@ -15,7 +15,7 @@ internal static class AuthorizationExtensions
             .AddPolicy(
                 AuthorizationPolicies.CanCreateReportingPeriod,
                 policy => policy.RequireRole(ApplicationRoles.User, ApplicationRoles.Admin));
-                    
+
         return services;
     }
 }
