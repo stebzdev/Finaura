@@ -14,6 +14,9 @@ internal static class AuthorizationExtensions
                 policy => policy.RequireRole(ApplicationRoles.Admin))
             .AddPolicy(
                 AuthorizationPolicies.CanCreateReportingPeriod,
+                policy => policy.RequireRole(ApplicationRoles.User, ApplicationRoles.Admin))
+            .AddPolicy(
+                AuthorizationPolicies.CanRegisterReportingImports,
                 policy => policy.RequireRole(ApplicationRoles.User, ApplicationRoles.Admin));
 
         return services;
