@@ -86,7 +86,12 @@ The application currently includes:
 -   Infrastructure integration tests for filesystem storage
 -   API integration tests covering endpoints, authentication and authorization
 -   Architecture tests enforcing project dependency and structural rules
--   Static code analysis with SonarQube Cloud
+-   Repository-wide static analysis with .NET SDK analyzers,
+    Meziantou.Analyzer, Roslynator.Analyzers and SonarAnalyzer.CSharp
+-   Analyzer severity and code-quality rules configured centrally through
+    `.editorconfig`
+-   Static code analysis, coverage reporting and Quality Gate enforcement
+    with SonarQube Cloud
 -   GitHub Actions continuous integration
 -   Automated test coverage collection
 -   SonarQube Cloud analysis integrated into the CI pipeline
@@ -942,6 +947,7 @@ Finaura currently uses:
 -   .NET SDK analyzers
 -   Meziantou.Analyzer
 -   Roslynator.Analyzers
+-   SonarAnalyzer.CSharp
 -   SonarQube Cloud
 -   GitHub Actions
 -   Docker
@@ -1105,8 +1111,10 @@ The repository currently uses:
 -   .NET SDK analyzers for built-in `CAxxxx` code quality and design rules
 -   Meziantou.Analyzer for additional `MAxxxx` diagnostics
 -   Roslynator.Analyzers for `RCSxxxx` code quality and style diagnostics
--   SonarQube Cloud for repository-level maintainability, reliability,
-    security and coverage analysis
+-   SonarAnalyzer.CSharp for `Sxxxx` reliability, maintainability, security
+    and code-quality diagnostics during development and build
+-   SonarQube Cloud for centralized static analysis, coverage reporting and
+    Quality Gate enforcement
 
 Analyzer severities and repository-specific exceptions are configured
 centrally through `.editorconfig`, while compiler and build-wide settings
@@ -1157,12 +1165,20 @@ POST /api/reporting-periods/{reportingPeriodId}/imports
 ### Planned
 
 ``` http
-GET  /api/reporting-periods/{id}
+GET  /api/reporting-periods/{reportingPeriodId}
+GET  /api/reporting-periods/{reportingPeriodId}/imports
+GET  /api/reporting-periods/{reportingPeriodId}/imports/{reportingImportId}
+GET  /api/reporting-periods/{reportingPeriodId}/imports/{reportingImportId}/file
 
-POST /api/reporting-periods/{id}/validate
-POST /api/reporting-periods/{id}/approve
-POST /api/reporting-periods/{id}/submit
+POST /api/reporting-periods/{reportingPeriodId}/validate
+POST /api/reporting-periods/{reportingPeriodId}/approve
+POST /api/reporting-periods/{reportingPeriodId}/submit
 ```
+
+Import query endpoints will expose the version history for a reporting period,
+the metadata for a specific import and, separately, the original uploaded file.
+Keeping both identifiers in the nested import routes makes the relationship
+between the reporting period and the requested import explicit.
 
 The API uses consistent Problem Details responses for application and
 domain errors.
@@ -1234,6 +1250,8 @@ according to the requirements of each use case.
 -   [x] Add multipart reporting import upload endpoint
 -   [x] Add database/filesystem compensation for failed imports
 -   [x] Persist reporting import files through a Docker volume
+-   [ ] Add reporting import history and detail query endpoints
+-   [ ] Add original reporting import file download endpoint
 -   [ ] Parse imported Excel files
 -   [ ] Model financial positions
 -   [ ] Implement validation rules
@@ -1252,6 +1270,7 @@ according to the requirements of each use case.
 
 ### Phase 7 --- Production-oriented features
 
+-   [x] Add .NET SDK, Meziantou, Roslynator and Sonar C# analyzers
 -   [x] Add static code analysis with SonarQube Cloud
 -   [x] Add structured logging
 -   [x] Add application observability with OpenTelemetry
