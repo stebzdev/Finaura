@@ -23,6 +23,46 @@ namespace Finaura.Application.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Finaura.Domain.FinancialPositions.FinancialPosition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ReportingImportId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportingImportId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("financial_positions", (string)null);
+                });
+
             modelBuilder.Entity("Finaura.Domain.ReportingEntities.ReportingEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -103,6 +143,15 @@ namespace Finaura.Application.Migrations
                     b.HasIndex("ReportingEntityId");
 
                     b.ToTable("reporting_periods", (string)null);
+                });
+
+            modelBuilder.Entity("Finaura.Domain.FinancialPositions.FinancialPosition", b =>
+                {
+                    b.HasOne("Finaura.Domain.ReportingImports.ReportingImport", null)
+                        .WithMany()
+                        .HasForeignKey("ReportingImportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Finaura.Domain.ReportingImports.ReportingImport", b =>

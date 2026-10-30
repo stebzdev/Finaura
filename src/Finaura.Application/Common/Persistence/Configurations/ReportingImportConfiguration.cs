@@ -1,5 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using Finaura.Domain.ReportingImports;
+﻿using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
