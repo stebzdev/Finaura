@@ -33,25 +33,32 @@ Finaura aims to demonstrate:
 -   External service integration
 -   Continuous integration and production-oriented development practices
 -   Shared build configuration through `Directory.Build.props`
--   Central Package Management
--   Shared MSBuild configuration through `Directory.Build.props`
--   Repository-wide code style rules through `.editorconfig` through `Directory.Packages.props`
--   Consistent code style and formatting through `.editorconfig`
+-   Central Package Management through `Directory.Packages.props`
+-   Consistent repository-wide code style and formatting through `.editorconfig`
 
 The project is developed incrementally, introducing new technologies and
 architectural patterns only when they provide a concrete benefit.
 
 ## Current status
 
-The project foundation and the first reporting use cases are currently
-implemented.
+The project foundation and the first reporting and import use cases are
+currently implemented.
 
 The application currently includes:
 
 -   Clean Architecture combined with Vertical Slice Architecture
--   `ReportingEntity` and `ReportingPeriod` domain models
+-   `ReportingEntity`, `ReportingPeriod` and `ReportingImport` domain models
 -   Strongly typed identifiers and domain value objects, including
     `ReferencePeriod`
+-   Versioned reporting imports within a reporting period
+-   Multipart `.xlsx` upload through
+    `POST /api/reporting-periods/{reportingPeriodId}/imports`
+-   Basic upload validation for empty files, file extension and maximum size
+-   Filesystem-backed storage for original imported files
+-   Database transaction handling with filesystem compensation when an import
+    operation fails
+-   Persistent Docker volume for reporting import files in the containerized
+    environment
 -   PostgreSQL persistence with Entity Framework Core
 -   Database migrations
 -   Reporting entity creation and retrieval
@@ -64,8 +71,7 @@ The application currently includes:
 -   JWT Bearer authentication for the API
 -   Role-based and policy-based authorization
 -   `Admin`, `Reviewer` and `User` application roles
--   HybridCache with local in-memory caching and Redis distributed
-    caching
+-   HybridCache with local in-memory caching and Redis distributed caching
 -   Cache-aside retrieval of reporting entities
 -   Local development orchestration with .NET Aspire
 -   PostgreSQL, Redis and Keycloak resources managed through Aspire
@@ -77,10 +83,15 @@ The application currently includes:
 -   Repository-wide code style rules through `.editorconfig`
 -   Domain unit tests
 -   Application integration tests using Testcontainers and Respawn
--   API integration tests covering endpoints, authentication and
-    authorization
+-   Infrastructure integration tests for filesystem storage
+-   API integration tests covering endpoints, authentication and authorization
 -   Architecture tests enforcing project dependency and structural rules
--   Static code analysis with SonarQube Cloud
+-   Repository-wide static analysis with .NET SDK analyzers,
+    Meziantou.Analyzer, Roslynator.Analyzers and SonarAnalyzer.CSharp
+-   Analyzer severity and code-quality rules configured centrally through
+    `.editorconfig`
+-   Static code analysis, coverage reporting and Quality Gate enforcement
+    with SonarQube Cloud
 -   GitHub Actions continuous integration
 -   Automated test coverage collection
 -   SonarQube Cloud analysis integrated into the CI pipeline
@@ -95,8 +106,8 @@ The application currently includes:
 -   ASP.NET Core, `HttpClient` and Entity Framework Core tracing
 -   Seq integration for structured logs and distributed traces
 
-The import, validation, approval and submission workflows described
-below are planned and will be implemented incrementally.
+Excel row parsing, financial position persistence, validation, approval and
+submission will be implemented incrementally in the next phases.
 
 ## Core workflow
 
@@ -141,16 +152,19 @@ The client uploads an Excel file containing the financial positions:
 POST /api/reporting-periods/{reportingPeriodId}/imports
 ```
 
-The system will:
+The current implementation:
 
--   store the original Excel file;
--   create a new import record;
--   read the rows contained in the file;
--   write the imported financial positions to the database;
--   mark the new import as the current version;
--   move the reporting period to the `Imported` state.
+-   validates the uploaded file at the HTTP boundary;
+-   stores the original Excel file;
+-   creates a versioned `ReportingImport` record;
+-   persists the import and reporting period changes to PostgreSQL;
+-   compensates filesystem changes if the database operation fails;
+-   moves the reporting period to the `Imported` state.
 
 The first uploaded file creates import version `1`.
+
+Parsing the Excel rows and persisting the corresponding financial positions
+will be added in the next development step.
 
 ### 3. Validate the imported data
 
@@ -196,15 +210,9 @@ Import version 1 -> Historical
 Import version 2 -> Current
 ```
 
-The previous file remains available for audit and traceability.
-
-Uploading a new version:
-
--   replaces the active financial positions;
--   invalidates previous validation results;
--   increments the import version;
--   requires a new validation;
--   moves the reporting period back to the `Imported` state.
+The previous file remains stored for auditability and traceability, while the
+new import receives the next sequential version and moves the reporting period
+back to the `Imported` state.
 
 A new Excel file can be uploaded while the reporting period is in one of
 the following states:
@@ -216,9 +224,9 @@ ValidationFailed
 Validated
 ```
 
-If a new file is uploaded while the reporting period is already
-`Validated`, the successful validation is invalidated and must be
-executed again.
+Once financial positions and validation results are implemented, uploading a
+new version will also replace the active financial positions, invalidate the
+previous validation results and require validation to run again.
 
 ### 5. Approve the reporting period
 
@@ -347,6 +355,7 @@ src/
 tests/
 ├── Finaura.Domain.Tests
 ├── Finaura.Application.Tests
+├── Finaura.Infrastructure.Tests
 ├── Finaura.Architecture.Tests
 └── Finaura.Api.Tests
 ```
@@ -368,8 +377,12 @@ Finaura.Application/
 │   ├── Create/
 │   └── GetById/
 │
-└── ReportingPeriods/
-    └── Create/
+├── ReportingPeriods/
+│   └── Create/
+│
+└── ReportingImports/
+    ├── Register/
+    └── Storage/
 ```
 
 Each feature contains the application code required to implement a
@@ -398,7 +411,7 @@ It includes:
 -   Domain events when required by implemented features
 
 The current domain includes concepts such as `ReportingEntity`,
-`ReportingPeriod` and `ReferencePeriod`.
+`ReportingPeriod`, `ReportingImport` and `ReferencePeriod`.
 
 The Domain project has no dependency on Entity Framework Core, ASP.NET
 Core or infrastructure technologies.
@@ -422,7 +435,7 @@ The project also contains:
 -   HybridCache integration
 -   Cache serialization configuration
 -   Transaction management when required
--   Shared application abstractions
+-   Shared application abstractions such as reporting import storage
 
 Entity Framework Core is used directly inside application handlers.
 
@@ -442,23 +455,23 @@ abstraction that would merely wrap the framework API.
 The Infrastructure project contains implementations for external systems
 and technical services outside the core database persistence.
 
-It currently configures Redis as the distributed cache implementation
-used by HybridCache.
+It currently provides:
 
-It may also include:
+-   Redis as the distributed cache implementation used by HybridCache
+-   Filesystem-backed storage for original reporting import files
 
--   File storage
+The reporting import storage abstraction is defined in
+`Finaura.Application`, while the filesystem-specific implementation lives in
+`Finaura.Infrastructure`.
+
+Future infrastructure capabilities may include:
+
 -   Email services
 -   External APIs
 -   Authentication provider integrations
 -   Background processing
 -   Message queues
 -   Document generation
--   System clock implementations
-
-Abstractions required by application use cases are defined in
-`Finaura.Application`, while their infrastructure-specific
-implementations are placed in `Finaura.Infrastructure`.
 
 Database persistence is intentionally not implemented in this project.
 Entity Framework Core and `FinauraDbContext` belong to
@@ -473,6 +486,7 @@ It includes:
 
 -   ASP.NET Core Minimal API endpoints
 -   Request and response contracts
+-   Multipart file upload handling
 -   Dependency injection composition
 -   JWT Bearer authentication
 -   Policy-based authorization
@@ -703,10 +717,18 @@ PostgreSQL
               +---- Redis
               |
               +---- Keycloak
+              |
+              +---- Reporting import volume
 ```
 
 Database migrations run in a dedicated one-shot container. The API starts
 only after the migration container completes successfully.
+
+Original reporting import files are written to `/app/imports` inside the API
+container. Docker Compose mounts that path to a named volume, so uploaded
+files survive API container recreation. The storage path is supplied through
+environment configuration and overrides the relative local development
+default.
 
 Keycloak is packaged in a Finaura-specific image that extends the official
 Keycloak image. The realm bootstrap configuration is included in the image
@@ -731,7 +753,10 @@ Each image is published with both a `latest` tag and a commit-specific
 The Docker Compose configuration is intended for local development, testing
 and reproducible demo environments. Production deployments would require
 environment-specific hardening such as external secret management, TLS,
-production Keycloak settings and infrastructure-specific persistence.
+production Keycloak settings and infrastructure-specific persistence. A
+production deployment could also replace local filesystem storage with an
+external object storage implementation behind the same application
+abstraction.
 
 ## Error handling
 
@@ -919,6 +944,10 @@ Finaura currently uses:
 -   Testcontainers
 -   Respawn
 -   NetArchTest
+-   .NET SDK analyzers
+-   Meziantou.Analyzer
+-   Roslynator.Analyzers
+-   SonarAnalyzer.CSharp
 -   SonarQube Cloud
 -   GitHub Actions
 -   Docker
@@ -982,6 +1011,7 @@ Examples include:
 -   A new reporting period starts in the `Draft` state
 -   Invalid reference periods cannot be created
 -   Reporting entity codes cannot be empty
+-   Reporting imports are versioned within the reporting period aggregate
 -   Domain objects enforce their own invariants
 
 ### Application integration tests
@@ -995,14 +1025,27 @@ The tests use:
 -   Entity Framework Core migrations to create the database schema
 -   Respawn to reset database state between tests
 -   HybridCache test configuration for cached application queries
+-   Test storage implementations for reporting import workflows
 
 Entity Framework Core is not mocked.
 
 These tests cover application handlers, database mappings, persistence
-rules, database constraints and cache-aside behaviour.
+rules, database constraints, cache-aside behaviour and reporting import
+compensation when file or database operations fail.
 
 Caching tests also verify that strongly typed domain values survive the
 HybridCache serialization boundary correctly.
+
+### Infrastructure integration tests
+
+`Finaura.Infrastructure.Tests` verifies infrastructure-specific
+implementations without mocking the .NET filesystem APIs.
+
+Reporting import storage tests use isolated temporary directories and verify:
+
+-   file creation and exact content;
+-   file and empty-directory cleanup;
+-   filename sanitization against path traversal attempts.
 
 ### API integration tests
 
@@ -1012,6 +1055,8 @@ The tests run the ASP.NET Core application using a test host and cover:
 
 -   HTTP endpoints
 -   Request and response contracts
+-   Multipart reporting import uploads
+-   Upload validation
 -   Problem Details error responses
 -   Authentication
 -   Authorization policies
@@ -1058,7 +1103,30 @@ application behaviour that provides meaningful value when tested.
 
 ## Code quality
 
-Finaura uses SonarQube Cloud for continuous static analysis of
+Finaura combines several layers of static analysis rather than relying on
+a single analyzer.
+
+The repository currently uses:
+
+-   .NET SDK analyzers for built-in `CAxxxx` code quality and design rules
+-   Meziantou.Analyzer for additional `MAxxxx` diagnostics
+-   Roslynator.Analyzers for `RCSxxxx` code quality and style diagnostics
+-   SonarAnalyzer.CSharp for `Sxxxx` reliability, maintainability, security
+    and code-quality diagnostics during development and build
+-   SonarQube Cloud for centralized static analysis, coverage reporting and
+    Quality Gate enforcement
+
+Analyzer severities and repository-specific exceptions are configured
+centrally through `.editorconfig`, while compiler and build-wide settings
+are shared through `Directory.Build.props`. Compiler and analyzer warnings
+are treated as errors where appropriate so that local builds and CI enforce
+the same quality baseline.
+
+Deprecated analyzer rules can be disabled when an equivalent supported rule
+already exists, and narrow suppressions are used when framework-driven code
+patterns would otherwise produce false positives.
+
+Finaura also uses SonarQube Cloud for continuous static analysis of
 reliability, maintainability and security issues.
 
 A GitHub Actions CI pipeline automatically:
@@ -1091,18 +1159,26 @@ POST /api/reporting-entities
 GET  /api/reporting-entities/{id}
 
 POST /api/reporting-periods
+POST /api/reporting-periods/{reportingPeriodId}/imports
 ```
 
 ### Planned
 
 ``` http
-GET  /api/reporting-periods/{id}
+GET  /api/reporting-periods/{reportingPeriodId}
+GET  /api/reporting-periods/{reportingPeriodId}/imports
+GET  /api/reporting-periods/{reportingPeriodId}/imports/{reportingImportId}
+GET  /api/reporting-periods/{reportingPeriodId}/imports/{reportingImportId}/file
 
-POST /api/reporting-periods/{id}/imports
-POST /api/reporting-periods/{id}/validate
-POST /api/reporting-periods/{id}/approve
-POST /api/reporting-periods/{id}/submit
+POST /api/reporting-periods/{reportingPeriodId}/validate
+POST /api/reporting-periods/{reportingPeriodId}/approve
+POST /api/reporting-periods/{reportingPeriodId}/submit
 ```
+
+Import query endpoints will expose the version history for a reporting period,
+the metadata for a specific import and, separately, the original uploaded file.
+Keeping both identifiers in the nested import routes makes the relationship
+between the reporting period and the requested import explicit.
 
 The API uses consistent Problem Details responses for application and
 domain errors.
@@ -1169,13 +1245,18 @@ according to the requirements of each use case.
 
 ### Phase 5 --- Import and validation
 
--   [ ] Implement Excel import
--   [ ] Add versioned imports
--   [ ] Store original imported files
+-   [x] Add versioned reporting imports
+-   [x] Store original imported files
+-   [x] Add multipart reporting import upload endpoint
+-   [x] Add database/filesystem compensation for failed imports
+-   [x] Persist reporting import files through a Docker volume
+-   [ ] Add reporting import history and detail query endpoints
+-   [ ] Add original reporting import file download endpoint
+-   [ ] Parse imported Excel files
 -   [ ] Model financial positions
 -   [ ] Implement validation rules
 -   [ ] Store validation results
--   [ ] Support corrected import versions
+-   [ ] Complete corrected import handling for positions and validation results
 -   [ ] Prevent invalid report approvals
 
 ### Phase 6 --- Approval and submission
@@ -1189,6 +1270,7 @@ according to the requirements of each use case.
 
 ### Phase 7 --- Production-oriented features
 
+-   [x] Add .NET SDK, Meziantou, Roslynator and Sonar C# analyzers
 -   [x] Add static code analysis with SonarQube Cloud
 -   [x] Add structured logging
 -   [x] Add application observability with OpenTelemetry
@@ -1212,17 +1294,24 @@ according to the requirements of each use case.
 Finaura is actively under development.
 
 The project foundation, core reporting entities, PostgreSQL persistence,
-authentication, authorization, distributed caching, observability and the first
-API use cases are implemented and covered by automated tests.
+authentication, authorization, distributed caching, observability and the
+versioned reporting import upload workflow are implemented and covered by
+automated tests.
+
+Original `.xlsx` files can be uploaded through the API, stored through an
+infrastructure abstraction and persisted across Docker container recreation.
+Import registration coordinates PostgreSQL persistence with filesystem
+compensation to avoid leaving successfully stored files behind when the
+database operation fails.
 
 The application can be orchestrated locally through either .NET Aspire or
 Docker Compose. Container images for the API, database migrations and
 Keycloak are built by CI and published to GitHub Container Registry after
 the test suite and SonarQube Quality Gate succeed.
 
-The next major development milestone focuses on the import and
-validation workflow, starting with versioned Excel imports and financial
-position modelling.
+The next major development milestone focuses on parsing the uploaded Excel
+files, modelling and persisting financial positions, and then implementing
+the validation workflow.
 
 ## Disclaimer
 
