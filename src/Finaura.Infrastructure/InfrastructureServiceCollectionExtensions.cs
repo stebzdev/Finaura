@@ -1,5 +1,7 @@
-﻿using Finaura.Application.ReportingImports.Storage;
-using Finaura.Infrastructure.ReportingImports;
+﻿using Finaura.Application.ReportingImports.Parsing;
+using Finaura.Application.ReportingImports.Storage;
+using Finaura.Infrastructure.ReportingImports.Parsing;
+using Finaura.Infrastructure.ReportingImports.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -16,6 +18,8 @@ public static class InfrastructureServiceCollectionExtensions
         builder.Services.Configure<ReportingImportStorageOptions>(builder.Configuration.GetSection(ReportingImportStorageOptions.SectionName));
 
         builder.Services.AddScoped<IReportingImportStorage, FileSystemReportingImportStorage>();
+
+        builder.Services.AddScoped<IReportingImportParser, ClosedXmlReportingImportParser>();
 
         return builder;
     }

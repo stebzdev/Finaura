@@ -1,4 +1,4 @@
-﻿namespace Finaura.Infrastructure.ReportingImports;
+﻿namespace Finaura.Infrastructure.ReportingImports.Storage;
 
 public sealed class ReportingImportStorageOptions
 {

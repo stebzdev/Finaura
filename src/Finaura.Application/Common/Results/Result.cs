@@ -1,7 +1,4 @@
-﻿
-using System.Diagnostics.CodeAnalysis;
-
-namespace Finaura.Application.Common.Results;
+﻿namespace Finaura.Application.Common.Results;
 
 public abstract class Result(bool isSuccess, Error? error)
 {
@@ -51,6 +48,11 @@ public sealed class Result<T> : Result
     public static implicit operator Result<T>(Error error)
     {
         return Result<T>.Failure(error);
+    }
+
+    public static implicit operator Result<T>(T value)
+    {
+        return Result<T>.Success(value);
     }
 
     public static Result<T> ToResult(Error error) => Result<T>.Failure(error);

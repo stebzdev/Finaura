@@ -49,6 +49,6 @@ public sealed class CreateReportingPeriodHandler(
         CreateReportingPeriodLogs.Created(logger, reportingPeriod.Id.Value, reportingPeriod.ReportingEntityId.Value, reportingPeriod.ReferencePeriod.Year, reportingPeriod.ReferencePeriod.Month);
 
         var response = new CreateReportingPeriodResult(reportingPeriod.Id);
-        return Result<CreateReportingPeriodResult>.Success(response);
+        return response;
     }
 }

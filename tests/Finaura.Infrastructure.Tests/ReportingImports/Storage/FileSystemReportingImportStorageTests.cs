@@ -1,10 +1,10 @@
 ﻿using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
-using Finaura.Infrastructure.ReportingImports;
+using Finaura.Infrastructure.ReportingImports.Storage;
 using Finaura.Infrastructure.Tests.Setup;
 using Microsoft.Extensions.Options;
 
-namespace Finaura.Infrastructure.Tests.ReportingImports;
+namespace Finaura.Infrastructure.Tests.ReportingImports.Storage;
 
 public class FileSystemReportingImportStorageTests
 {

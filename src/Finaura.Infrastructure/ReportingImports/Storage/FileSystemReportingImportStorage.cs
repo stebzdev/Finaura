@@ -4,7 +4,7 @@ using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.Extensions.Options;
 
-namespace Finaura.Infrastructure.ReportingImports;
+namespace Finaura.Infrastructure.ReportingImports.Storage;
 
 [SuppressMessage(
     "Performance",

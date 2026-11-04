@@ -55,7 +55,7 @@ public sealed class RegisterReportingImportHandler(
             reportingImport.Id,
             reportingImport.Version);
 
-        return Result<RegisterReportingImportResult>.Success(response);
+        return response;
     }
 
     private async Task PersistImportAsync(

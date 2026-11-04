@@ -36,6 +36,6 @@ public sealed class CreateReportingEntityHandler(
 
         var response = new CreateReportingEntityResult(reportingEntity.Id);
 
-        return Result<CreateReportingEntityResult>.Success(response);
+        return response;
     }
 }
