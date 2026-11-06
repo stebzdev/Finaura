@@ -406,6 +406,41 @@ public sealed class ClosedXmlReportingImportParserTests
         Assert.Equal(testPosition.Currency, position.Currency);
     }
 
+    [Fact]
+    public void Position_WhenResultIsFailure_ShouldThrow()
+    {
+        var error = new ReportingImportParseError(
+            2,
+            "Amount",
+            "Amount is not valid.");
+
+        var result = FinancialPositionRowParseResult.Failure(error);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => result.Position);
+
+        Assert.Equal("A failed parse result does not contain a position.", exception.Message);
+    }
+
+    [Fact]
+    public void Error_WhenResultIsSuccess_ShouldThrow()
+    {
+        var position = new ParsedFinancialPosition
+        {
+            SourceRowNumber = 2,
+            Code = "REV-001",
+            Description = "Product sales",
+            Category = "Revenue",
+            Amount = 100m,
+            Currency = "EUR",
+        };
+
+        var result = FinancialPositionRowParseResult.Success(position);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => result.Error);
+
+        Assert.Equal("A successful parse result does not contain an error.", exception.Message);
+    }
+
     private static readonly string[] headers = ["PositionCode", "Description", "Category", "Amount", "Currency",];
 
     private static MemoryStream CreateWorkbook(string worksheetName, string[] headers, params TestPosition[] positions)

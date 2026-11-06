@@ -18,13 +18,6 @@ internal sealed class FinancialPositionRowReader(
 
     public CellReadResult<decimal> ReadAmount() => ReadValue<decimal>(columns.Amount);
 
-    public bool IsEmpty =>
-        row.Cell(columns.PositionCode).IsEmpty()
-        && row.Cell(columns.Description).IsEmpty()
-        && row.Cell(columns.Category).IsEmpty()
-        && row.Cell(columns.Amount).IsEmpty()
-        && row.Cell(columns.Currency).IsEmpty();
-
     private string ReadText(int column)
     {
         return row.Cell(column).GetString().Trim();
