@@ -47,7 +47,8 @@ currently implemented.
 The application currently includes:
 
 -   Clean Architecture combined with Vertical Slice Architecture
--   `ReportingEntity`, `ReportingPeriod` and `ReportingImport` domain models
+-   `ReportingEntity`, `ReportingPeriod`, `ReportingImport` and
+    `FinancialPosition` domain models
 -   Strongly typed identifiers and domain value objects, including
     `ReferencePeriod`
 -   Versioned reporting imports within a reporting period
@@ -59,6 +60,12 @@ The application currently includes:
     operation fails
 -   Persistent Docker volume for reporting import files in the containerized
     environment
+-   Excel workbook parsing with ClosedXML
+-   Dynamic Excel header mapping independent from physical column order
+-   Row-level parsing with recoverable parse errors while preserving valid rows
+-   Separation between structural parsing errors and business validation rules
+-   Financial position persistence with Entity Framework Core
+-   Database constraints for financial position uniqueness within an import
 -   PostgreSQL persistence with Entity Framework Core
 -   Database migrations
 -   Reporting entity creation and retrieval
@@ -83,7 +90,7 @@ The application currently includes:
 -   Repository-wide code style rules through `.editorconfig`
 -   Domain unit tests
 -   Application integration tests using Testcontainers and Respawn
--   Infrastructure integration tests for filesystem storage
+-   Infrastructure integration tests for filesystem storage and Excel parsing
 -   API integration tests covering endpoints, authentication and authorization
 -   Architecture tests enforcing project dependency and structural rules
 -   Repository-wide static analysis with .NET SDK analyzers,
@@ -106,8 +113,11 @@ The application currently includes:
 -   ASP.NET Core, `HttpClient` and Entity Framework Core tracing
 -   Seq integration for structured logs and distributed traces
 
-Excel row parsing, financial position persistence, validation, approval and
-submission will be implemented incrementally in the next phases.
+The Excel parser and financial position persistence model are implemented and
+covered by automated tests. Integrating parsing and financial position
+persistence into the reporting import workflow, followed by business
+validation, approval and submission, will be implemented incrementally in the
+next phases.
 
 ## Core workflow
 
@@ -152,7 +162,7 @@ The client uploads an Excel file containing the financial positions:
 POST /api/reporting-periods/{reportingPeriodId}/imports
 ```
 
-The current implementation:
+The current upload workflow:
 
 -   validates the uploaded file at the HTTP boundary;
 -   stores the original Excel file;
@@ -163,8 +173,10 @@ The current implementation:
 
 The first uploaded file creates import version `1`.
 
-Parsing the Excel rows and persisting the corresponding financial positions
-will be added in the next development step.
+The Excel parsing components and the `FinancialPosition` persistence model are
+already implemented separately. The next development step will integrate them
+into this workflow so that a successfully registered import can be parsed and
+its financial positions persisted before business validation is executed.
 
 ### 3. Validate the imported data
 
@@ -381,6 +393,7 @@ Finaura.Application/
 │   └── Create/
 │
 └── ReportingImports/
+    ├── Parsing/
     ├── Register/
     └── Storage/
 ```
@@ -436,6 +449,8 @@ The project also contains:
 -   Cache serialization configuration
 -   Transaction management when required
 -   Shared application abstractions such as reporting import storage
+-   Reporting import parsing contracts and parser result models
+-   Financial position persistence and database mappings
 
 Entity Framework Core is used directly inside application handlers.
 
@@ -459,10 +474,16 @@ It currently provides:
 
 -   Redis as the distributed cache implementation used by HybridCache
 -   Filesystem-backed storage for original reporting import files
+-   ClosedXML-based parsing for imported Excel workbooks
 
-The reporting import storage abstraction is defined in
-`Finaura.Application`, while the filesystem-specific implementation lives in
-`Finaura.Infrastructure`.
+The reporting import storage and parsing abstractions are defined in
+`Finaura.Application`, while the filesystem-specific storage implementation
+and the ClosedXML-specific parser live in `Finaura.Infrastructure`.
+
+The Excel parser dynamically maps required worksheet headers, reads financial
+position rows without depending on a fixed physical column order and
+distinguishes fatal workbook or schema errors from recoverable row-level
+parsing errors. Business validation remains a separate application concern.
 
 Future infrastructure capabilities may include:
 
@@ -932,6 +953,7 @@ Finaura currently uses:
 -   ASP.NET Core Minimal APIs
 -   Entity Framework Core
 -   PostgreSQL
+-   ClosedXML
 -   HybridCache
 -   Redis
 -   .NET Aspire
@@ -1039,13 +1061,32 @@ HybridCache serialization boundary correctly.
 ### Infrastructure integration tests
 
 `Finaura.Infrastructure.Tests` verifies infrastructure-specific
-implementations without mocking the .NET filesystem APIs.
+implementations without mocking the underlying filesystem or Excel parsing
+library.
 
 Reporting import storage tests use isolated temporary directories and verify:
 
 -   file creation and exact content;
 -   file and empty-directory cleanup;
 -   filename sanitization against path traversal attempts.
+
+Excel parser tests build workbooks in memory with ClosedXML and verify:
+
+-   valid financial position rows;
+-   multiple recoverable row-level parsing errors;
+-   mixed valid and invalid rows;
+-   missing and duplicate required columns;
+-   missing worksheets and invalid workbook content;
+-   empty worksheets containing only headers;
+-   physical column reordering;
+-   case-insensitive and whitespace-tolerant headers;
+-   text value trimming;
+-   cancellation;
+-   separation between parsing concerns and business-invalid values.
+
+The tests also cover the row parse result contract, including attempts to read
+a successful position from a failed result or an error from a successful
+result.
 
 ### API integration tests
 
@@ -1250,10 +1291,14 @@ according to the requirements of each use case.
 -   [x] Add multipart reporting import upload endpoint
 -   [x] Add database/filesystem compensation for failed imports
 -   [x] Persist reporting import files through a Docker volume
+-   [x] Add Excel import parser with ClosedXML
+-   [x] Model financial positions
+-   [x] Persist financial positions with Entity Framework Core
+-   [x] Add automated Excel parsing and financial position persistence tests
 -   [ ] Add reporting import history and detail query endpoints
 -   [ ] Add original reporting import file download endpoint
--   [ ] Parse imported Excel files
--   [ ] Model financial positions
+-   [ ] Integrate Excel parsing and financial position persistence into the
+    import workflow
 -   [ ] Implement validation rules
 -   [ ] Store validation results
 -   [ ] Complete corrected import handling for positions and validation results
@@ -1304,14 +1349,24 @@ Import registration coordinates PostgreSQL persistence with filesystem
 compensation to avoid leaving successfully stored files behind when the
 database operation fails.
 
+The financial position domain model and Entity Framework Core persistence are
+implemented, including strongly typed identifiers and uniqueness constraints
+within a reporting import.
+
+Excel parsing is implemented in the Infrastructure layer with ClosedXML behind
+an Application-layer abstraction. The parser dynamically maps required
+columns, converts typed values, accumulates recoverable row errors and keeps
+structural parsing separate from business validation. The parser behaviour is
+covered by in-memory workbook tests.
+
 The application can be orchestrated locally through either .NET Aspire or
 Docker Compose. Container images for the API, database migrations and
 Keycloak are built by CI and published to GitHub Container Registry after
 the test suite and SonarQube Quality Gate succeed.
 
-The next major development milestone focuses on parsing the uploaded Excel
-files, modelling and persisting financial positions, and then implementing
-the validation workflow.
+The next major development milestone is integrating Excel parsing and
+financial position persistence into the reporting import workflow, followed
+by implementation of business validation and validation result persistence.
 
 ## Disclaimer
 
