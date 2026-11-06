@@ -265,6 +265,7 @@ dotnet_diagnostic.S2326.severity = none   # Generic marker interfaces use the re
 # Deprecated analyzer rules
 
 dotnet_diagnostic.MA0038.severity = none   # MA0038 is deprecated. CA1822 provides the equivalent rule for detecting instance methods that can be made static.
+dotnet_diagnostic.MA0041.severity = none   # MA0041 is deprecated. CA1822 provides the equivalent rule for detecting instance properties that can be made static.
 dotnet_diagnostic.MA0018.severity = none   # MA0018 is deprecated. CA1000 provides the equivalent rule for static members declared on generic types.
 
 # API request models

@@ -24,11 +24,8 @@ public sealed class GetReportingEntityHandler(FinauraDbContext dbContext, Hybrid
                     .SingleOrDefaultAsync(cancellationToken),
             cancellationToken: cancellationToken);
 
-        if (result is null)
-        {
-            return ReportingEntityErrors.NotFound;
-        }
-
-        return result;
+        return result is null
+            ? ReportingEntityErrors.NotFound
+            : Result<GetReportingEntityResult>.Success(result);
     }
 }

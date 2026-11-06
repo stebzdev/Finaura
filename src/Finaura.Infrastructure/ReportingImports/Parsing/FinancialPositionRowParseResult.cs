@@ -19,7 +19,7 @@ internal sealed record FinancialPositionRowParseResult
 
     public ReportingImportParseError Error => _error ?? throw new InvalidOperationException("A successful parse result does not contain an error.");
 
-    public bool IsSuccess => Position is not null;
+    public bool IsSuccess => _position is not null;
 
     public static FinancialPositionRowParseResult Success(ParsedFinancialPosition position)
     {

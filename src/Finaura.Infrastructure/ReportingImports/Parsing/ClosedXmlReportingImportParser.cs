@@ -7,9 +7,7 @@ namespace Finaura.Infrastructure.ReportingImports.Parsing;
 
 internal sealed class ClosedXmlReportingImportParser : IReportingImportParser
 {
-    public Result<ParsedReportingImport> Parse(
-        Stream content,
-        CancellationToken cancellationToken)
+    public Result<ParsedReportingImport> Parse(Stream content, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(content);
 
@@ -34,9 +32,7 @@ internal sealed class ClosedXmlReportingImportParser : IReportingImportParser
         XLWorkbook workbook,
         CancellationToken cancellationToken)
     {
-        if (!workbook.TryGetWorksheet(
-                FinancialPositionImportSchema.WorksheetName,
-                out var worksheet))
+        if (!workbook.TryGetWorksheet(FinancialPositionImportSchema.WorksheetName, out var worksheet))
         {
             return ReportingImportParsingErrors.WorksheetNotFound;
         }
@@ -48,10 +44,7 @@ internal sealed class ClosedXmlReportingImportParser : IReportingImportParser
             return columnMapResult.Error;
         }
 
-        return ParseRows(
-            worksheet,
-            columnMapResult.Value,
-            cancellationToken);
+        return ParseRows(worksheet, columnMapResult.Value, cancellationToken);
     }
 
     private static ParsedReportingImport ParseRows(
@@ -67,11 +60,6 @@ internal sealed class ClosedXmlReportingImportParser : IReportingImportParser
             cancellationToken.ThrowIfCancellationRequested();
 
             var reader = new FinancialPositionRowReader(row, columnMap);
-
-            if (reader.IsEmpty)
-            {
-                continue;
-            }
 
             var result = FinancialPositionRowParser.Parse(reader);
 
@@ -92,6 +80,7 @@ internal sealed class ClosedXmlReportingImportParser : IReportingImportParser
     {
         return exception is IOException
             or InvalidDataException
+            or FileFormatException
             or OpenXmlPackageException;
     }
 }
