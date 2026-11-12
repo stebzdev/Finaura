@@ -4,7 +4,5 @@ namespace Finaura.Application.ReportingImports.Parsing;
 
 public interface IReportingImportParser
 {
-    Result<ParsedReportingImport> Parse(
-        Stream content,
-        CancellationToken cancellationToken);
+    Result<ParsedReportingImport> Parse(Stream content, CancellationToken cancellationToken);
 }

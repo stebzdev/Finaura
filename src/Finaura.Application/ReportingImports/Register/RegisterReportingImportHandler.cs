@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using Finaura.Application.Common.Persistence;
 using Finaura.Application.Common.Results;
+using Finaura.Application.ReportingImports.Parsing;
 using Finaura.Application.ReportingImports.Storage;
 using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
@@ -14,6 +15,7 @@ public sealed class RegisterReportingImportHandler(
     FinauraDbContext dbContext,
     IReportingImportStorage storage,
     TimeProvider timeProvider,
+    IReportingImportParser reportingImportParser,
     ILogger<RegisterReportingImportHandler> logger)
 {
     private readonly ILogger<RegisterReportingImportHandler> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -28,9 +30,7 @@ public sealed class RegisterReportingImportHandler(
 
         if (reportingPeriod is null)
         {
-            RegisterReportingImportLogs.LogReportingPeriodNotFound(
-                _logger,
-                command.ReportingPeriodId.Value);
+            RegisterReportingImportLogs.LogReportingPeriodNotFound(_logger, command.ReportingPeriodId.Value);
 
             return RegisterReportingImportErrors.ReportingPeriodNotFound;
         }
@@ -39,10 +39,21 @@ public sealed class RegisterReportingImportHandler(
             command.OriginalFileName,
             timeProvider.GetUtcNow());
 
+        var fileContent = await ReadContentAsync(command.Content, cancellationToken);
+
+        await using var parsingStream = new MemoryStream(fileContent);
+        var parseResult = reportingImportParser.Parse(parsingStream, cancellationToken);
+
+        if (parseResult.IsFailure)
+        {
+            return parseResult.Error;
+        }
+
+        await using var storageStream = new MemoryStream(fileContent);
         await PersistImportAsync(
             reportingPeriod,
             reportingImport,
-            command,
+            storageStream,
             cancellationToken);
 
         RegisterReportingImportLogs.LogReportingImportRegistered(
@@ -61,7 +72,7 @@ public sealed class RegisterReportingImportHandler(
     private async Task PersistImportAsync(
         ReportingPeriod reportingPeriod,
         ReportingImport reportingImport,
-        RegisterReportingImportCommand command,
+        MemoryStream stream,
         CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -74,7 +85,7 @@ public sealed class RegisterReportingImportHandler(
                 reportingPeriod.Id,
                 reportingImport.Id,
                 reportingImport.OriginalFileName,
-                command.Content,
+                stream,
                 cancellationToken);
 
             fileSaved = true;
@@ -136,5 +147,14 @@ public sealed class RegisterReportingImportHandler(
         {
             RegisterReportingImportLogs.LogFileCleanupFailed(_logger, reportingImport.Id.Value, exception);
         }
+    }
+
+    private static async Task<byte[]> ReadContentAsync(Stream content, CancellationToken cancellationToken)
+    {
+        await using var memoryStream = new MemoryStream();
+
+        await content.CopyToAsync(memoryStream, cancellationToken);
+
+        return memoryStream.ToArray();
     }
 }

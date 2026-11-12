@@ -28,9 +28,7 @@ internal sealed class ClosedXmlReportingImportParser : IReportingImportParser
         }
     }
 
-    private static Result<ParsedReportingImport> ParseWorkbook(
-        XLWorkbook workbook,
-        CancellationToken cancellationToken)
+    private static Result<ParsedReportingImport> ParseWorkbook(XLWorkbook workbook, CancellationToken cancellationToken)
     {
         if (!workbook.TryGetWorksheet(FinancialPositionImportSchema.WorksheetName, out var worksheet))
         {

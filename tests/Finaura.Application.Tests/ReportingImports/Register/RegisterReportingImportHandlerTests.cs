@@ -1,4 +1,6 @@
-﻿using Finaura.Application.ReportingImports.Register;
+﻿using Finaura.Application.Common.Results;
+using Finaura.Application.ReportingImports.Parsing;
+using Finaura.Application.ReportingImports.Register;
 using Finaura.Application.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
@@ -127,12 +129,13 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal(0, storage.DeleteCallCount);
     }
 
-    private RegisterReportingImportHandler CreateHandler(FakeReportingImportStorage storage)
+    private RegisterReportingImportHandler CreateHandler(FakeReportingImportStorage storage, IReportingImportParser? parser = null)
     {
         return new RegisterReportingImportHandler(
             DbContext,
             storage,
             TimeProvider.System,
+            parser ?? new FakeReportingImportParser(),
             NullLogger<RegisterReportingImportHandler>.Instance);
     }
 
@@ -202,6 +205,66 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
 
         Assert.Equal(ReportingStatus.Draft, persistedReportingPeriod.Status);
         Assert.Empty(persistedReportingPeriod.Imports);
+    }
+
+    [Fact]
+    public async Task Handle_WhenParsingFails_ShouldReturnFailure()
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+
+        await using var content = new MemoryStream("invalid content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(reportingPeriod.Id, "positions.xlsx", content);
+
+        var storage = new FakeReportingImportStorage();
+
+        var parser = new FakeReportingImportParser(ReportingImportParsingErrors.InvalidFile);
+
+        var handler = CreateHandler(storage, parser);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(ReportingImportParsingErrors.InvalidFile, result.Error);
+
+        Assert.Equal(0, storage.SaveCallCount);
+        Assert.Equal(0, storage.DeleteCallCount);
+    }
+
+    [Fact]
+    public async Task Handle_WhenParsingSucceeds_ShouldRegisterImport()
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+
+        await using var content = new MemoryStream("file content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(reportingPeriod.Id, "positions.xlsx", content);
+
+        var storage = new FakeReportingImportStorage();
+
+        var parsedImport = new ParsedReportingImport(
+            [
+                new ParsedFinancialPosition
+            {
+                SourceRowNumber = 2,
+                Code = "REV-001",
+                Description = "Product sales",
+                Category = "Revenue",
+                Amount = 100m,
+                Currency = "EUR",
+            },
+        ],
+            []);
+
+        var parser = new FakeReportingImportParser(parsedImport);
+
+        var handler = CreateHandler(storage, parser);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, storage.SaveCallCount);
+        Assert.Equal(0, storage.DeleteCallCount);
     }
 
     private async Task<ReportingPeriod> CreateReportingPeriodAsync()

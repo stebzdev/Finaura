@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿using Finaura.Api.Tests.ReportingImports.Register;
+using Finaura.Application.ReportingImports.Parsing;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -38,6 +40,9 @@ public sealed class FinauraApiFactory(PostgreSqlFixture postgresFixture) : WebAp
 
             services.RemoveAll<IDistributedCache>();
             services.AddDistributedMemoryCache();
+
+            services.RemoveAll<IReportingImportParser>();
+            services.AddScoped<IReportingImportParser>(_ => new FakeReportingImportParser());
         });
     }
 }
