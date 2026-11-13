@@ -24,17 +24,16 @@ internal sealed class FinancialPositionConfiguration : IEntityTypeConfiguration<
                 value => new ReportingImportId(value))
             .IsRequired();
 
+        builder.Property(x => x.SourceRowNumber)
+            .IsRequired();
+
         builder.Property(x => x.Code)
-            .HasMaxLength(FinancialPosition.CodeMaxLength)
             .IsRequired();
 
         builder.Property(x => x.Description)
-            .HasMaxLength(FinancialPosition.DescriptionMaxLength)
             .IsRequired();
 
         builder.Property(x => x.Category)
-            .HasConversion<string>()
-            .HasMaxLength(20)
             .IsRequired();
 
         builder.Property(x => x.Amount)
@@ -42,11 +41,7 @@ internal sealed class FinancialPositionConfiguration : IEntityTypeConfiguration<
             .IsRequired();
 
         builder.Property(x => x.Currency)
-            .HasMaxLength(FinancialPosition.CurrencyLength)
             .IsRequired();
-
-        builder.HasIndex(x => new { x.ReportingImportId, x.Code })
-            .IsUnique();
 
         builder.HasOne<ReportingImport>()
             .WithMany()

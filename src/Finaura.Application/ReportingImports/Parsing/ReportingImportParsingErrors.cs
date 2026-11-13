@@ -23,4 +23,9 @@ public static class ReportingImportParsingErrors
         "ReportingImport.DuplicateColumn",
         $"Column '{column}' is duplicated.",
         ErrorType.Validation);
+
+    public static Error InvalidRows => new(
+        "ReportingImport.InvalidRows",
+        "The imported file contains invalid row values.",
+        ErrorType.Validation);
 }

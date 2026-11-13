@@ -31,13 +31,8 @@ public sealed class RegisterReportingImportHandler(
         if (reportingPeriod is null)
         {
             RegisterReportingImportLogs.LogReportingPeriodNotFound(_logger, command.ReportingPeriodId.Value);
-
             return RegisterReportingImportErrors.ReportingPeriodNotFound;
         }
-
-        var reportingImport = reportingPeriod.RegisterImport(
-            command.OriginalFileName,
-            timeProvider.GetUtcNow());
 
         var fileContent = await ReadContentAsync(command.Content, cancellationToken);
 
@@ -48,6 +43,13 @@ public sealed class RegisterReportingImportHandler(
         {
             return parseResult.Error;
         }
+
+        if (parseResult.Value.HasErrors)
+        {
+            return ReportingImportParsingErrors.InvalidRows;
+        }
+
+        var reportingImport = reportingPeriod.RegisterImport(command.OriginalFileName, timeProvider.GetUtcNow());
 
         await using var storageStream = new MemoryStream(fileContent);
         await PersistImportAsync(
@@ -62,9 +64,7 @@ public sealed class RegisterReportingImportHandler(
             reportingImport.Version,
             reportingPeriod.Id.Value);
 
-        var response = new RegisterReportingImportResult(
-            reportingImport.Id,
-            reportingImport.Version);
+        var response = new RegisterReportingImportResult(reportingImport.Id, reportingImport.Version);
 
         return response;
     }

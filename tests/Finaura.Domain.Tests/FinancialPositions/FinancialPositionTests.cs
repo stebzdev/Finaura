@@ -15,6 +15,7 @@ public sealed class FinancialPositionTests
 
         Assert.NotEqual(Guid.Empty, position.Id.Value);
         Assert.Equal(data.ReportingImportId, position.ReportingImportId);
+        Assert.Equal(data.SourceRowNumber, position.SourceRowNumber);
         Assert.Equal(data.Code, position.Code);
         Assert.Equal(data.Description, position.Description);
         Assert.Equal(data.Category, position.Category);
@@ -29,6 +30,7 @@ public sealed class FinancialPositionTests
         {
             Code = "  REV-001  ",
             Description = "  Product sales  ",
+            Category = "  Revenue  ",
             Currency = " eur ",
         };
 
@@ -36,6 +38,7 @@ public sealed class FinancialPositionTests
 
         Assert.Equal("REV-001", position.Code);
         Assert.Equal("Product sales", position.Description);
+        Assert.Equal("Revenue", position.Category);
         Assert.Equal("EUR", position.Currency);
     }
 
@@ -55,121 +58,140 @@ public sealed class FinancialPositionTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Create_WithInvalidSourceRowNumber_ShouldThrow(int sourceRowNumber)
+    {
+        var data = CreateValidData() with
+        {
+            SourceRowNumber = sourceRowNumber,
+        };
+
+        FinancialPosition act() => FinancialPosition.Create(data);
+
+        var exception = Assert.Throws<DomainException>((Func<FinancialPosition>)act);
+
+        Assert.Equal("Source row number must be greater than zero.", exception.Message);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("   ")]
-    public void Create_WithInvalidCode_ShouldThrow(string code)
+    public void Create_WithEmptyCode_ShouldCreateFinancialPosition(string code)
     {
         var data = CreateValidData() with
         {
             Code = code,
         };
 
-        FinancialPosition act() => FinancialPosition.Create(data);
+        var position = FinancialPosition.Create(data);
 
-        var exception = Assert.Throws<DomainException>((Func<FinancialPosition>)act);
-
-        Assert.Equal("Financial position code cannot be empty.", exception.Message);
+        Assert.Equal(string.Empty, position.Code);
     }
 
     [Fact]
-    public void Create_WithCodeExceedingMaximumLength_ShouldThrow()
+    public void Create_WithLongCode_ShouldCreateFinancialPosition()
     {
+        var code = new string('A', 100);
+
         var data = CreateValidData() with
         {
-            Code = new string('A', FinancialPosition.CodeMaxLength + 1),
+            Code = code,
         };
 
-        FinancialPosition act() => FinancialPosition.Create(data);
+        var position = FinancialPosition.Create(data);
 
-        var exception = Assert.Throws<DomainException>((Func<FinancialPosition>)act);
-
-        Assert.Equal($"Financial position code cannot exceed {FinancialPosition.CodeMaxLength} characters.", exception.Message);
+        Assert.Equal(code, position.Code);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("   ")]
-    public void Create_WithInvalidDescription_ShouldThrow(string description)
+    public void Create_WithEmptyDescription_ShouldCreateFinancialPosition(string description)
     {
         var data = CreateValidData() with
         {
             Description = description,
         };
 
-        FinancialPosition act() => FinancialPosition.Create(data);
+        var position = FinancialPosition.Create(data);
 
-        var exception = Assert.Throws<DomainException>((Func<FinancialPosition>)act);
-
-        Assert.Equal(
-            "Financial position description cannot be empty.",
-            exception.Message);
+        Assert.Equal(string.Empty, position.Description);
     }
 
     [Fact]
-    public void Create_WithDescriptionExceedingMaximumLength_ShouldThrow()
+    public void Create_WithLongDescription_ShouldCreateFinancialPosition()
     {
+        var description = new string('A', 500);
+
         var data = CreateValidData() with
         {
-            Description = new string('A', FinancialPosition.DescriptionMaxLength + 1),
+            Description = description,
         };
 
-        FinancialPosition act() => FinancialPosition.Create(data);
+        var position = FinancialPosition.Create(data);
 
-        var exception = Assert.Throws<DomainException>((Func<FinancialPosition>)act);
-
-        Assert.Equal($"Financial position description cannot exceed {FinancialPosition.DescriptionMaxLength} characters.", exception.Message);
+        Assert.Equal(description, position.Description);
     }
 
     [Fact]
-    public void Create_WithInvalidCategory_ShouldThrow()
+    public void Create_WithUnknownCategory_ShouldCreateFinancialPosition()
     {
         var data = CreateValidData() with
         {
-            Category = (FinancialPositionCategory)999,
+            Category = "UnknownCategory",
         };
 
-        FinancialPosition act() => FinancialPosition.Create(data);
+        var position = FinancialPosition.Create(data);
 
-        var exception = Assert.Throws<DomainException>((Func<FinancialPosition>)act);
-
-        Assert.Equal("Financial position category is not valid.", exception.Message);
+        Assert.Equal("UnknownCategory", position.Category);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("   ")]
-    public void Create_WithInvalidCurrency_ShouldThrow(string currency)
+    public void Create_WithEmptyCurrency_ShouldCreateFinancialPosition(string currency)
     {
         var data = CreateValidData() with
         {
             Currency = currency,
         };
 
-        FinancialPosition act() => FinancialPosition.Create(data);
+        var position = FinancialPosition.Create(data);
 
-        var exception = Assert.Throws<DomainException>((Func<FinancialPosition>)act);
-
-        Assert.Equal("Currency cannot be empty.", exception.Message);
+        Assert.Equal(string.Empty, position.Currency);
     }
 
     [Theory]
     [InlineData("EU")]
     [InlineData("EURO")]
-    public void Create_WithCurrencyHavingInvalidLength_ShouldThrow(string currency)
+    [InlineData("XYZ")]
+    public void Create_WithBusinessInvalidCurrency_ShouldCreateFinancialPosition(string currency)
     {
         var data = CreateValidData() with
         {
             Currency = currency,
         };
 
-        FinancialPosition act() => FinancialPosition.Create(data);
+        var position = FinancialPosition.Create(data);
 
-        var exception = Assert.Throws<DomainException>((Func<FinancialPosition>)act);
+        Assert.Equal(currency, position.Currency);
+    }
 
-        Assert.Equal($"Currency must contain exactly {FinancialPosition.CurrencyLength} characters.", exception.Message);
+    [Fact]
+    public void Create_WithNegativeAmount_ShouldCreateFinancialPosition()
+    {
+        var data = CreateValidData() with
+        {
+            Amount = -100m,
+        };
+
+        var position = FinancialPosition.Create(data);
+
+        Assert.Equal(-100m, position.Amount);
     }
 
     private static FinancialPositionData CreateValidData()
@@ -177,9 +199,10 @@ public sealed class FinancialPositionTests
         return new FinancialPositionData
         {
             ReportingImportId = ReportingImportId.New(),
+            SourceRowNumber = 2,
             Code = "REV-001",
             Description = "Product sales",
-            Category = FinancialPositionCategory.Revenue,
+            Category = "Revenue",
             Amount = 125000.50m,
             Currency = "EUR",
         };

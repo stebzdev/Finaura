@@ -5,107 +5,72 @@ namespace Finaura.Domain.FinancialPositions;
 
 public sealed class FinancialPosition
 {
-    public const int CodeMaxLength = 50;
-    public const int DescriptionMaxLength = 200;
-    public const int CurrencyLength = 3;
-
-    public FinancialPositionId Id { get; private set; }
-    public ReportingImportId ReportingImportId { get; private set; }
-    public string Code { get; private set; } = null!;
-    public string Description { get; private set; } = null!;
-    public FinancialPositionCategory Category { get; private set; }
-    public decimal Amount { get; private set; }
-    public string Currency { get; private set; } = null!;
-
     private FinancialPosition()
     {
     }
+
+    public FinancialPositionId Id { get; private set; }
+
+    public ReportingImportId ReportingImportId { get; private set; }
+
+    public int SourceRowNumber { get; private set; }
+
+    public string Code { get; private set; } = string.Empty;
+
+    public string Description { get; private set; } = string.Empty;
+
+    public string Category { get; private set; } = string.Empty;
+
+    public decimal Amount { get; private set; }
+
+    public string Currency { get; private set; } = string.Empty;
 
     public static FinancialPosition Create(FinancialPositionData data)
     {
         ArgumentNullException.ThrowIfNull(data);
 
+        ValidateReportingImportId(data.ReportingImportId);
+        ValidateSourceRowNumber(data.SourceRowNumber);
+
         return new FinancialPosition
         {
             Id = FinancialPositionId.New(),
-            ReportingImportId = ValidateReportingImportId(data.ReportingImportId),
-            Code = NormalizeCode(data.Code),
-            Description = NormalizeDescription(data.Description),
-            Category = ValidateCategory(data.Category),
+            ReportingImportId = data.ReportingImportId,
+            SourceRowNumber = data.SourceRowNumber,
+            Code = NormalizeText(data.Code),
+            Description = NormalizeText(data.Description),
+            Category = NormalizeText(data.Category),
             Amount = data.Amount,
             Currency = NormalizeCurrency(data.Currency),
         };
     }
 
-    private static ReportingImportId ValidateReportingImportId(ReportingImportId reportingImportId)
+    private static void ValidateReportingImportId(
+        ReportingImportId reportingImportId)
     {
         if (reportingImportId.Value == Guid.Empty)
         {
             throw new DomainException("Reporting import id cannot be empty.");
         }
-
-        return reportingImportId;
     }
 
-    private static string NormalizeCode(string code)
+    private static void ValidateSourceRowNumber(int sourceRowNumber)
     {
-        if (string.IsNullOrWhiteSpace(code))
+        if (sourceRowNumber <= 0)
         {
-            throw new DomainException("Financial position code cannot be empty.");
+            throw new DomainException("Source row number must be greater than zero.");
         }
-
-        var normalizedCode = code.Trim();
-
-        if (normalizedCode.Length > CodeMaxLength)
-        {
-            throw new DomainException($"Financial position code cannot exceed {CodeMaxLength} characters.");
-        }
-
-        return normalizedCode;
     }
 
-    private static string NormalizeDescription(string description)
+    private static string NormalizeText(string value)
     {
-        if (string.IsNullOrWhiteSpace(description))
-        {
-            throw new DomainException("Financial position description cannot be empty.");
-        }
+        ArgumentNullException.ThrowIfNull(value);
 
-        var normalizedDescription = description.Trim();
-
-        if (normalizedDescription.Length > DescriptionMaxLength)
-        {
-            throw new DomainException( $"Financial position description cannot exceed {DescriptionMaxLength} characters.");
-        }
-
-        return normalizedDescription;
+        return value.Trim();
     }
 
-    private static FinancialPositionCategory ValidateCategory(FinancialPositionCategory category)
+    private static string NormalizeCurrency(string value)
     {
-        if (!Enum.IsDefined(category))
-        {
-            throw new DomainException("Financial position category is not valid.");
-        }
-
-        return category;
-    }
-
-    private static string NormalizeCurrency(string currency)
-    {
-        if (string.IsNullOrWhiteSpace(currency))
-        {
-            throw new DomainException("Currency cannot be empty.");
-        }
-
-        var normalizedCurrency = currency.Trim().ToUpperInvariant();
-
-        if (normalizedCurrency.Length != CurrencyLength)
-        {
-            throw new DomainException(
-                $"Currency must contain exactly {CurrencyLength} characters.");
-        }
-
-        return normalizedCurrency;
+        return NormalizeText(value).ToUpperInvariant();
     }
 }

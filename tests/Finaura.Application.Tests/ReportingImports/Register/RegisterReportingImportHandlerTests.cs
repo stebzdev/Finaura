@@ -267,6 +267,39 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal(0, storage.DeleteCallCount);
     }
 
+    [Fact]
+    public async Task Handle_WhenParsedImportContainsErrors_ShouldReturnFailure()
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+
+        await using var content = new MemoryStream("file content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(reportingPeriod.Id, "positions.xlsx", content);
+
+        var storage = new FakeReportingImportStorage();
+
+        var parsedImport = new ParsedReportingImport(
+            [],
+            [
+                new ReportingImportParseError(
+                2,
+                "Amount",
+                "Value 'ABC' is not a valid amount."),
+            ]);
+
+        var parser = new FakeReportingImportParser(parsedImport);
+
+        var handler = CreateHandler(storage, parser);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(ReportingImportParsingErrors.InvalidRows, result.Error);
+
+        Assert.Equal(0, storage.SaveCallCount);
+        Assert.Equal(0, storage.DeleteCallCount);
+    }
+
     private async Task<ReportingPeriod> CreateReportingPeriodAsync()
     {
         var reportingEntity = ReportingEntity.Create(
