@@ -124,9 +124,7 @@ The import pipeline now parses uploaded Excel workbooks and persists the
 corresponding financial positions as part of the registration workflow.
 Business validation rules and their Composite orchestration are implemented
 and covered by automated tests. Persisting validation results and exposing the
-validation endpoint are the next major development steps. Future work is
-deliberately restricted to the capabilities required to complete the current
-reporting workflow and publish the first complete project release.
+validation endpoint are the next major development steps.
 
 ## Core workflow
 
@@ -1403,7 +1401,6 @@ enhancements are deferred until the core project is complete.
 -   [x] Integrate SonarQube analysis into CI
 -   [x] Enforce the SonarQube Quality Gate in CI
 -   [ ] Complete end-to-end workflow tests
--   [ ] Publish the first release
 
 ## Project status
 
