@@ -4,6 +4,8 @@ using Finaura.Application.Common.Persistence;
 using Finaura.Application.ReportingEntities.Create;
 using Finaura.Application.ReportingEntities.GetById;
 using Finaura.Application.ReportingImports.Register;
+using Finaura.Application.ReportingImports.Validation;
+using Finaura.Application.ReportingImports.Validation.Rules;
 using Finaura.Application.ReportingPeriods.Create;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -41,6 +43,17 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<RegisterReportingImportHandler>();
 
         services.AddSingleton(TimeProvider.System);
+
+        services.AddKeyedScoped<IReportingValidationRule, FinancialPositionCodeRequiredRule>(ReportingValidationRuleComposite.RuleKey);
+        services.AddKeyedScoped<IReportingValidationRule, FinancialPositionDuplicateCodeRule>(ReportingValidationRuleComposite.RuleKey);
+        services.AddKeyedScoped<IReportingValidationRule, FinancialPositionCategoryRequiredRule>(ReportingValidationRuleComposite.RuleKey);
+        services.AddKeyedScoped<IReportingValidationRule, FinancialPositionCategorySupportedRule>(ReportingValidationRuleComposite.RuleKey);
+        services.AddKeyedScoped<IReportingValidationRule, FinancialPositionCurrencyRequiredRule>(ReportingValidationRuleComposite.RuleKey);
+        services.AddKeyedScoped<IReportingValidationRule, FinancialPositionCurrencySupportedRule>(ReportingValidationRuleComposite.RuleKey);
+        services.AddKeyedScoped<IReportingValidationRule, FinancialPositionNegativeAmountRule>(ReportingValidationRuleComposite.RuleKey);
+        services.AddKeyedScoped<IReportingValidationRule, ReportingImportEmptyRule>(ReportingValidationRuleComposite.RuleKey);
+
+        services.AddScoped<IReportingValidationRule, ReportingValidationRuleComposite>();
 
         return services;
     }

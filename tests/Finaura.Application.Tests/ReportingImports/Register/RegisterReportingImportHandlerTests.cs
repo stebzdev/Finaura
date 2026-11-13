@@ -2,6 +2,7 @@
 using Finaura.Application.ReportingImports.Parsing;
 using Finaura.Application.ReportingImports.Register;
 using Finaura.Application.Tests.Setup;
+using Finaura.Domain.FinancialPositions;
 using Finaura.Domain.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
@@ -300,6 +301,78 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal(0, storage.DeleteCallCount);
     }
 
+    [Fact]
+    public async Task Handle_WhenParsingSucceeds_ShouldPersistFinancialPositions()
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+        await using var content = new MemoryStream("file content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(reportingPeriod.Id, "positions.xlsx", content);
+        var parsedImport = CreateParsedImport();
+        var storage = new FakeReportingImportStorage();
+        var parser = new FakeReportingImportParser(Result<ParsedReportingImport>.Success(parsedImport));
+        var handler = CreateHandler(storage, parser);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, storage.SaveCallCount);
+        Assert.Equal(0, storage.DeleteCallCount);
+
+        DbContext.ChangeTracker.Clear();
+
+        var positions = await DbContext.FinancialPositions
+            .Where(x => x.ReportingImportId == result.Value.Id)
+            .OrderBy(x => x.SourceRowNumber)
+            .ToListAsync();
+
+        Assert.Equal(2, positions.Count);
+
+        AssertEqualFinancialPosition(positions[0], parsedImport.Positions.ElementAt(0));
+        AssertEqualFinancialPosition(positions[1], parsedImport.Positions.ElementAt(1));
+    }
+
+    [Fact]
+    public async Task Handle_WithBusinessInvalidValues_ShouldPersistFinancialPosition()
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+        await using var content = new MemoryStream("file content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(reportingPeriod.Id, "positions.xlsx", content);
+
+        var parsedImport = new ParsedReportingImport(
+            [
+                new ParsedFinancialPosition
+            {
+                SourceRowNumber = 2,
+                Code = string.Empty,
+                Description = string.Empty,
+                Category = "UnknownCategory",
+                Amount = -100m,
+                Currency = "XYZ",
+            },
+        ],
+            []);
+
+        var storage = new FakeReportingImportStorage();
+        var parser = new FakeReportingImportParser(Result<ParsedReportingImport>.Success(parsedImport));
+        var handler = CreateHandler(storage, parser);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+
+        DbContext.ChangeTracker.Clear();
+
+        var position = await DbContext.FinancialPositions.SingleAsync(x => x.ReportingImportId == result.Value.Id);
+
+        Assert.Equal(string.Empty, position.Code);
+        Assert.Equal(string.Empty, position.Description);
+        Assert.Equal("UnknownCategory", position.Category);
+        Assert.Equal(-100m, position.Amount);
+        Assert.Equal("XYZ", position.Currency);
+    }
+
     private async Task<ReportingPeriod> CreateReportingPeriodAsync()
     {
         var reportingEntity = ReportingEntity.Create(
@@ -316,5 +389,41 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         await DbContext.SaveChangesAsync();
 
         return reportingPeriod;
+    }
+
+    private static ParsedReportingImport CreateParsedImport()
+    {
+        return new ParsedReportingImport(
+            [
+                new ParsedFinancialPosition
+            {
+                SourceRowNumber = 2,
+                Code = "REV-001",
+                Description = "Product sales",
+                Category = "Revenue",
+                Amount = 125000.50m,
+                Currency = "EUR",
+            },
+            new ParsedFinancialPosition
+            {
+                SourceRowNumber = 3,
+                Code = "EXP-001",
+                Description = "Operating costs",
+                Category = "Expense",
+                Amount = 50000m,
+                Currency = "EUR",
+            },
+        ],
+            []);
+    }
+
+    private static void AssertEqualFinancialPosition(FinancialPosition position, ParsedFinancialPosition expected)
+    {
+        Assert.Equal(expected.SourceRowNumber, position.SourceRowNumber);
+        Assert.Equal(expected.Code, position.Code);
+        Assert.Equal(expected.Description, position.Description);
+        Assert.Equal(expected.Category, position.Category);
+        Assert.Equal(expected.Amount, position.Amount);
+        Assert.Equal(expected.Currency, position.Currency);
     }
 }

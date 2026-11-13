@@ -3,6 +3,7 @@ using Finaura.Application.Common.Persistence;
 using Finaura.Application.Common.Results;
 using Finaura.Application.ReportingImports.Parsing;
 using Finaura.Application.ReportingImports.Storage;
+using Finaura.Domain.FinancialPositions;
 using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +51,10 @@ public sealed class RegisterReportingImportHandler(
         }
 
         var reportingImport = reportingPeriod.RegisterImport(command.OriginalFileName, timeProvider.GetUtcNow());
+
+        var financialPositions = CreateFinancialPositions(reportingImport.Id, parseResult.Value.Positions);
+
+        dbContext.FinancialPositions.AddRange(financialPositions);
 
         await using var storageStream = new MemoryStream(fileContent);
         await PersistImportAsync(
@@ -156,5 +161,23 @@ public sealed class RegisterReportingImportHandler(
         await content.CopyToAsync(memoryStream, cancellationToken);
 
         return memoryStream.ToArray();
+    }
+
+    private static List<FinancialPosition> CreateFinancialPositions(
+        ReportingImportId reportingImportId,
+        IReadOnlyCollection<ParsedFinancialPosition> parsedPositions)
+    {
+        return [.. parsedPositions
+                    .Select(position => FinancialPosition.Create(
+                        new FinancialPositionData
+                        {
+                            ReportingImportId = reportingImportId,
+                            SourceRowNumber = position.SourceRowNumber,
+                            Code = position.Code,
+                            Description = position.Description,
+                            Category = position.Category,
+                            Amount = position.Amount,
+                            Currency = position.Currency,
+                }))];
     }
 }
