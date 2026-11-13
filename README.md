@@ -124,7 +124,9 @@ The import pipeline now parses uploaded Excel workbooks and persists the
 corresponding financial positions as part of the registration workflow.
 Business validation rules and their Composite orchestration are implemented
 and covered by automated tests. Persisting validation results and exposing the
-validation endpoint are the next major development steps.
+validation endpoint are the next major development steps. Future work is
+deliberately restricted to the capabilities required to complete the current
+reporting workflow and publish the first complete project release.
 
 ## Core workflow
 
@@ -533,15 +535,6 @@ The Excel parser dynamically maps required worksheet headers, reads financial
 position rows without depending on a fixed physical column order and
 distinguishes fatal workbook or schema errors from recoverable row-level
 parsing errors. Business validation remains a separate application concern.
-
-Future infrastructure capabilities may include:
-
--   Email services
--   External APIs
--   Authentication provider integrations
--   Background processing
--   Message queues
--   Document generation
 
 Database persistence is intentionally not implemented in this project.
 Entity Framework Core and `FinauraDbContext` belong to
@@ -1031,13 +1024,10 @@ Finaura currently uses:
 -   Shared MSBuild configuration
 -   EditorConfig
 
-Additional technologies may be introduced as the project evolves:
-
--   Background workers
--   Message queues
-
-Technologies and architectural patterns are introduced only when they
-provide a concrete benefit to an implemented feature.
+The remaining development scope is intentionally focused on completing the
+current reporting workflow. Additional technologies or infrastructure
+capabilities are deferred unless they become necessary to implement that
+workflow correctly.
 
 ## Validation rules
 
@@ -1287,19 +1277,16 @@ POST /api/reporting-periods/{reportingPeriodId}/imports
 
 ``` http
 GET  /api/reporting-periods/{reportingPeriodId}
-GET  /api/reporting-periods/{reportingPeriodId}/imports
-GET  /api/reporting-periods/{reportingPeriodId}/imports/{reportingImportId}
-GET  /api/reporting-periods/{reportingPeriodId}/imports/{reportingImportId}/file
 
 POST /api/reporting-periods/{reportingPeriodId}/validate
 POST /api/reporting-periods/{reportingPeriodId}/approve
 POST /api/reporting-periods/{reportingPeriodId}/submit
 ```
 
-Import query endpoints will expose the version history for a reporting period,
-the metadata for a specific import and, separately, the original uploaded file.
-Keeping both identifiers in the nested import routes makes the relationship
-between the reporting period and the requested import explicit.
+The remaining endpoints are intentionally limited to those required to observe
+and complete the reporting workflow. Import history, import detail and original
+file download endpoints are deferred for now because they are not required to
+complete the core end-to-end process.
 
 The API uses consistent Problem Details responses for application and
 domain errors.
@@ -1308,6 +1295,10 @@ Protected endpoints use authentication and policy-based authorization
 according to the requirements of each use case.
 
 ## Roadmap
+
+The roadmap is intentionally limited to the work required to complete the
+current end-to-end reporting workflow. Optional extensions and infrastructure
+enhancements are deferred until the core project is complete.
 
 ### Phase 1 --- Project foundation
 
@@ -1343,7 +1334,6 @@ according to the requirements of each use case.
 -   [x] Add application integration tests
 -   [x] Use Testcontainers for PostgreSQL integration tests
 -   [x] Use Respawn for database isolation
--   [ ] Add optimistic concurrency
 
 ### Phase 4 --- API, security and caching
 
@@ -1362,7 +1352,7 @@ according to the requirements of each use case.
 -   [x] Implement cache-aside reporting entity retrieval
 -   [x] Add API integration tests
 -   [x] Add authentication and authorization tests
--   [ ] Add reporting period query endpoints
+-   [ ] Add reporting period retrieval endpoint
 
 ### Phase 5 --- Import and validation
 
@@ -1382,11 +1372,9 @@ according to the requirements of each use case.
 -   [x] Compose validation rules using the Composite pattern
 -   [x] Register validation leaf rules through keyed dependency injection
 -   [x] Add focused automated tests for parsing, persistence and validation
--   [ ] Add reporting import history and detail query endpoints
--   [ ] Add original reporting import file download endpoint
 -   [ ] Store validation results
 -   [ ] Add reporting period validation endpoint
--   [ ] Complete corrected import handling for positions and validation results
+-   [ ] Complete corrected import handling and invalidate previous validation results
 -   [ ] Prevent invalid report approvals
 
 ### Phase 6 --- Approval and submission
@@ -1396,9 +1384,8 @@ according to the requirements of each use case.
 -   [ ] Enforce workflow state transitions
 -   [ ] Enforce separation of duties
 -   [ ] Add workflow authorization policies
--   [ ] Add audit tracking
 
-### Phase 7 --- Production-oriented features
+### Phase 7 --- Completion and release
 
 -   [x] Add .NET SDK, Meziantou, Roslynator and Sonar C# analyzers
 -   [x] Add static code analysis with SonarQube Cloud
@@ -1406,7 +1393,6 @@ according to the requirements of each use case.
 -   [x] Add application observability with OpenTelemetry
 -   [x] Add Entity Framework Core tracing
 -   [x] Integrate Seq for structured logs and distributed traces
--   [ ] Add background processing where required
 -   [x] Containerize the Finaura API
 -   [x] Add dedicated database migration image
 -   [x] Add custom Keycloak image with realm bootstrap
@@ -1416,7 +1402,7 @@ according to the requirements of each use case.
 -   [x] Add automated test coverage reporting
 -   [x] Integrate SonarQube analysis into CI
 -   [x] Enforce the SonarQube Quality Gate in CI
--   [ ] Add additional resilience mechanisms where required
+-   [ ] Complete end-to-end workflow tests
 -   [ ] Publish the first release
 
 ## Project status
@@ -1460,9 +1446,19 @@ Docker Compose. Container images for the API, database migrations and
 Keycloak are built by CI and published to GitHub Container Registry after
 the test suite and SonarQube Quality Gate succeed.
 
-The next major development milestone is persisting validation issues and
-implementing `POST /api/reporting-periods/{reportingPeriodId}/validate`,
-followed by workflow state transitions, approval and submission.
+The remaining scope is intentionally limited to completing the current
+end-to-end reporting workflow: persist validation issues, implement
+`POST /api/reporting-periods/{reportingPeriodId}/validate`, complete reporting
+status transitions and corrected-import handling, implement approval and
+submission with the required authorization and separation-of-duties checks,
+add the reporting-period retrieval endpoint, complete end-to-end workflow
+tests and publish the first release.
+
+Features such as import history/detail APIs, original-file download,
+background processing, message queues, additional external integrations,
+advanced resilience mechanisms, audit extensions and optimistic concurrency
+are deferred until the core project is complete and a concrete need for them
+emerges.
 
 ## Disclaimer
 
