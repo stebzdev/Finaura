@@ -41,8 +41,8 @@ architectural patterns only when they provide a concrete benefit.
 
 ## Current status
 
-The project foundation and the first reporting and import use cases are
-currently implemented.
+The project foundation, reporting import workflow and the first validation
+components are currently implemented.
 
 The application currently includes:
 
@@ -62,10 +62,13 @@ The application currently includes:
     environment
 -   Excel workbook parsing with ClosedXML
 -   Dynamic Excel header mapping independent from physical column order
--   Row-level parsing with recoverable parse errors while preserving valid rows
+-   Row-level parsing with recoverable parse errors
 -   Separation between structural parsing errors and business validation rules
--   Financial position persistence with Entity Framework Core
--   Database constraints for financial position uniqueness within an import
+-   Integration of Excel parsing into the reporting import registration workflow
+-   Financial position creation and persistence from successfully parsed rows
+-   Source-row tracking for imported financial positions
+-   Persistence of business-invalid but structurally readable values so that
+    validation can report them explicitly
 -   PostgreSQL persistence with Entity Framework Core
 -   Database migrations
 -   Reporting entity creation and retrieval
@@ -80,6 +83,12 @@ The application currently includes:
 -   `Admin`, `Reviewer` and `User` application roles
 -   HybridCache with local in-memory caching and Redis distributed caching
 -   Cache-aside retrieval of reporting entities
+-   Initial reporting validation rules for required and supported values,
+    duplicate codes, negative amounts and empty imports
+-   Composite-based validation rule orchestration through
+    `IReportingValidationRule`
+-   Keyed dependency injection for composing leaf validation rules without
+    coupling consumers to individual rule implementations
 -   Local development orchestration with .NET Aspire
 -   PostgreSQL, Redis and Keycloak resources managed through Aspire
 -   Automated Entity Framework Core database migrations
@@ -88,11 +97,9 @@ The application currently includes:
 -   Central Package Management
 -   Shared MSBuild configuration through `Directory.Build.props`
 -   Repository-wide code style rules through `.editorconfig`
--   Domain unit tests
--   Application integration tests using Testcontainers and Respawn
--   Infrastructure integration tests for filesystem storage and Excel parsing
--   API integration tests covering endpoints, authentication and authorization
--   Architecture tests enforcing project dependency and structural rules
+-   Extensive automated tests across Domain, Application, Infrastructure,
+    API and Architecture test projects
+-   Test doubles and NSubstitute where appropriate
 -   Repository-wide static analysis with .NET SDK analyzers,
     Meziantou.Analyzer, Roslynator.Analyzers and SonarAnalyzer.CSharp
 -   Analyzer severity and code-quality rules configured centrally through
@@ -113,11 +120,11 @@ The application currently includes:
 -   ASP.NET Core, `HttpClient` and Entity Framework Core tracing
 -   Seq integration for structured logs and distributed traces
 
-The Excel parser and financial position persistence model are implemented and
-covered by automated tests. Integrating parsing and financial position
-persistence into the reporting import workflow, followed by business
-validation, approval and submission, will be implemented incrementally in the
-next phases.
+The import pipeline now parses uploaded Excel workbooks and persists the
+corresponding financial positions as part of the registration workflow.
+Business validation rules and their Composite orchestration are implemented
+and covered by automated tests. Persisting validation results and exposing the
+validation endpoint are the next major development steps.
 
 ## Core workflow
 
@@ -165,18 +172,23 @@ POST /api/reporting-periods/{reportingPeriodId}/imports
 The current upload workflow:
 
 -   validates the uploaded file at the HTTP boundary;
--   stores the original Excel file;
+-   buffers the uploaded content so parsing and storage can consume independent
+    streams;
+-   parses the Excel workbook before database/file persistence;
+-   rejects structurally invalid workbooks and rows containing parse errors;
 -   creates a versioned `ReportingImport` record;
--   persists the import and reporting period changes to PostgreSQL;
+-   creates `FinancialPosition` records from successfully parsed rows;
+-   stores the original Excel file;
+-   persists the import, financial positions and reporting period changes to
+    PostgreSQL;
 -   compensates filesystem changes if the database operation fails;
 -   moves the reporting period to the `Imported` state.
 
 The first uploaded file creates import version `1`.
 
-The Excel parsing components and the `FinancialPosition` persistence model are
-already implemented separately. The next development step will integrate them
-into this workflow so that a successfully registered import can be parsed and
-its financial positions persisted before business validation is executed.
+Business-invalid but structurally readable values are intentionally persisted.
+This keeps parsing separate from business validation and allows the validation
+workflow to report issues against the original Excel source row.
 
 ### 3. Validate the imported data
 
@@ -395,7 +407,9 @@ Finaura.Application/
 └── ReportingImports/
     ├── Parsing/
     ├── Register/
-    └── Storage/
+    ├── Storage/
+    └── Validation/
+        └── Rules/
 ```
 
 Each feature contains the application code required to implement a
@@ -451,6 +465,9 @@ The project also contains:
 -   Shared application abstractions such as reporting import storage
 -   Reporting import parsing contracts and parser result models
 -   Financial position persistence and database mappings
+-   Business validation rules for imported financial positions
+-   Composite-based validation rule orchestration
+-   Keyed dependency injection for composing validation rules
 
 Entity Framework Core is used directly inside application handlers.
 
@@ -464,6 +481,38 @@ directly by API endpoints.
 HybridCache is also used directly by application handlers when caching
 provides a concrete benefit, without introducing a generic cache
 abstraction that would merely wrap the framework API.
+
+### Reporting validation
+
+Business validation is intentionally separated from Excel parsing.
+
+Parsing answers whether workbook content can be read and converted into the
+expected technical types. Business validation determines whether successfully
+parsed values are acceptable according to reporting rules.
+
+Validation rules implement a common `IReportingValidationRule` contract.
+Individual rules are composed through `ReportingValidationRuleComposite`,
+which implements the same interface and applies the Composite pattern.
+
+Leaf validation rules are registered as keyed services, while the Composite is
+registered as the unkeyed `IReportingValidationRule`. Consumers therefore
+depend on a single abstraction and do not need to know which individual rules
+are currently configured.
+
+The initial implemented rules cover:
+
+-   required financial position codes;
+-   duplicate financial position codes;
+-   required financial position categories;
+-   supported financial position categories;
+-   required currencies;
+-   supported currencies;
+-   negative amounts as warnings;
+-   empty imports.
+
+Validation issues include a stable issue code, human-readable message,
+severity, source row number when applicable and the affected field when the
+issue belongs to a specific financial position property.
 
 ### Finaura.Infrastructure
 
@@ -484,15 +533,6 @@ The Excel parser dynamically maps required worksheet headers, reads financial
 position rows without depending on a fixed physical column order and
 distinguishes fatal workbook or schema errors from recoverable row-level
 parsing errors. Business validation remains a separate application concern.
-
-Future infrastructure capabilities may include:
-
--   Email services
--   External APIs
--   Authentication provider integrations
--   Background processing
--   Message queues
--   Document generation
 
 Database persistence is intentionally not implemented in this project.
 Entity Framework Core and `FinauraDbContext` belong to
@@ -963,6 +1003,7 @@ Finaura currently uses:
 -   OpenAPI
 -   Scalar
 -   xUnit
+-   NSubstitute
 -   Testcontainers
 -   Respawn
 -   NetArchTest
@@ -981,45 +1022,59 @@ Finaura currently uses:
 -   Shared MSBuild configuration
 -   EditorConfig
 
-Additional technologies may be introduced as the project evolves:
+The remaining development scope is intentionally focused on completing the
+current reporting workflow. Additional technologies or infrastructure
+capabilities are deferred unless they become necessary to implement that
+workflow correctly.
 
--   Background workers
--   Message queues
+## Validation rules
 
-Technologies and architectural patterns are introduced only when they
-provide a concrete benefit to an implemented feature.
+The first business validation rules are implemented and exercised through a
+common rule abstraction.
 
-## Planned validation rules
+The current rules include:
 
-The initial validation workflow may include rules such as:
+| Rule | Severity |
+| --- | --- |
+| Financial position code is missing | Error |
+| Financial position code is duplicated | Error |
+| Financial position category is missing | Error |
+| Financial position category is not supported | Error |
+| Currency is missing | Error |
+| Currency is not supported | Error |
+| Financial position amount is negative | Warning |
+| Reporting import contains no financial positions | Error |
 
-  Rule                                      Severity
-  ----------------------------------------- ----------
-  Position identifier is missing            Error
-  Position identifier is duplicated         Error
-  Currency is not supported                 Error
-  Counterparty is missing                   Error
-  Exposure amount is negative               Warning
-  Exposure exceeds a configured threshold   Warning
+Validation uses the following severities:
 
-Validation results may use the following severities:
-
-``` csharp
+```csharp
 public enum ValidationSeverity
 {
     Information,
     Warning,
-    Error
+    Error,
 }
 ```
 
-A report cannot be approved while validation results contain blocking
-errors.
+Warnings do not prevent a reporting period from becoming valid, while
+`Error` issues are blocking.
+
+Validation rules are composed using the Composite pattern. Both individual
+rules and `ReportingValidationRuleComposite` implement
+`IReportingValidationRule`, allowing the future validation handler to depend on
+one abstraction while executing the complete rule set.
+
+Persisting validation issues and connecting the rule Composite to
+`POST /api/reporting-periods/{reportingPeriodId}/validate` are the next steps.
 
 ## Testing strategy
 
-Automated testing is a core part of Finaura and is divided into separate
-test projects according to responsibility.
+Automated testing is a core part of Finaura. The project intentionally uses
+an extensive test suite rather than concentrating verification in a small
+number of broad end-to-end tests. Tests are divided into separate projects
+according to responsibility so that domain rules, application workflows,
+infrastructure behaviour, HTTP behaviour and architectural constraints can be
+verified independently.
 
 ### Domain tests
 
@@ -1052,8 +1107,18 @@ The tests use:
 Entity Framework Core is not mocked.
 
 These tests cover application handlers, database mappings, persistence
-rules, database constraints, cache-aside behaviour and reporting import
-compensation when file or database operations fail.
+rules, cache-aside behaviour, reporting import compensation when file or
+database operations fail, import parsing integration, financial position
+persistence and business validation rules.
+
+Validation rules have focused test classes that verify both valid and invalid
+cases, including duplicate detection, supported values, warnings and
+collection-level rules. The validation Composite is tested independently to
+verify that issues from all configured rules are aggregated correctly.
+
+NSubstitute is used where lightweight interface substitution improves test
+clarity, while dedicated fake implementations are retained for richer test
+behaviour such as reporting import storage and parser scenarios.
 
 Caching tests also verify that strongly typed domain values survive the
 HybridCache serialization boundary correctly.
@@ -1135,7 +1200,10 @@ Test coverage is collected automatically as part of the CI pipeline and
 reported to SonarQube Cloud.
 
 Coverage is used as a diagnostic tool to identify untested behaviour and
-unnecessary code rather than as a target metric by itself.
+unnecessary code rather than as a target metric by itself. The project
+deliberately maintains a high number of focused tests so that individual
+business rules, edge cases and failure paths remain explicit and easy to
+diagnose when they regress.
 
 Generated and orchestration-focused code, such as Entity Framework Core
 migrations, the Aspire AppHost and ServiceDefaults, is excluded from
@@ -1207,19 +1275,16 @@ POST /api/reporting-periods/{reportingPeriodId}/imports
 
 ``` http
 GET  /api/reporting-periods/{reportingPeriodId}
-GET  /api/reporting-periods/{reportingPeriodId}/imports
-GET  /api/reporting-periods/{reportingPeriodId}/imports/{reportingImportId}
-GET  /api/reporting-periods/{reportingPeriodId}/imports/{reportingImportId}/file
 
 POST /api/reporting-periods/{reportingPeriodId}/validate
 POST /api/reporting-periods/{reportingPeriodId}/approve
 POST /api/reporting-periods/{reportingPeriodId}/submit
 ```
 
-Import query endpoints will expose the version history for a reporting period,
-the metadata for a specific import and, separately, the original uploaded file.
-Keeping both identifiers in the nested import routes makes the relationship
-between the reporting period and the requested import explicit.
+The remaining endpoints are intentionally limited to those required to observe
+and complete the reporting workflow. Import history, import detail and original
+file download endpoints are deferred for now because they are not required to
+complete the core end-to-end process.
 
 The API uses consistent Problem Details responses for application and
 domain errors.
@@ -1228,6 +1293,10 @@ Protected endpoints use authentication and policy-based authorization
 according to the requirements of each use case.
 
 ## Roadmap
+
+The roadmap is intentionally limited to the work required to complete the
+current end-to-end reporting workflow. Optional extensions and infrastructure
+enhancements are deferred until the core project is complete.
 
 ### Phase 1 --- Project foundation
 
@@ -1263,7 +1332,6 @@ according to the requirements of each use case.
 -   [x] Add application integration tests
 -   [x] Use Testcontainers for PostgreSQL integration tests
 -   [x] Use Respawn for database isolation
--   [ ] Add optimistic concurrency
 
 ### Phase 4 --- API, security and caching
 
@@ -1282,7 +1350,7 @@ according to the requirements of each use case.
 -   [x] Implement cache-aside reporting entity retrieval
 -   [x] Add API integration tests
 -   [x] Add authentication and authorization tests
--   [ ] Add reporting period query endpoints
+-   [ ] Add reporting period retrieval endpoint
 
 ### Phase 5 --- Import and validation
 
@@ -1294,14 +1362,17 @@ according to the requirements of each use case.
 -   [x] Add Excel import parser with ClosedXML
 -   [x] Model financial positions
 -   [x] Persist financial positions with Entity Framework Core
--   [x] Add automated Excel parsing and financial position persistence tests
--   [ ] Add reporting import history and detail query endpoints
--   [ ] Add original reporting import file download endpoint
--   [ ] Integrate Excel parsing and financial position persistence into the
+-   [x] Integrate Excel parsing and financial position persistence into the
     import workflow
--   [ ] Implement validation rules
+-   [x] Preserve source row numbers for imported financial positions
+-   [x] Separate parsing from business validation
+-   [x] Implement the initial validation rule set
+-   [x] Compose validation rules using the Composite pattern
+-   [x] Register validation leaf rules through keyed dependency injection
+-   [x] Add focused automated tests for parsing, persistence and validation
 -   [ ] Store validation results
--   [ ] Complete corrected import handling for positions and validation results
+-   [ ] Add reporting period validation endpoint
+-   [ ] Complete corrected import handling and invalidate previous validation results
 -   [ ] Prevent invalid report approvals
 
 ### Phase 6 --- Approval and submission
@@ -1311,9 +1382,8 @@ according to the requirements of each use case.
 -   [ ] Enforce workflow state transitions
 -   [ ] Enforce separation of duties
 -   [ ] Add workflow authorization policies
--   [ ] Add audit tracking
 
-### Phase 7 --- Production-oriented features
+### Phase 7 --- Completion and release
 
 -   [x] Add .NET SDK, Meziantou, Roslynator and Sonar C# analyzers
 -   [x] Add static code analysis with SonarQube Cloud
@@ -1321,7 +1391,6 @@ according to the requirements of each use case.
 -   [x] Add application observability with OpenTelemetry
 -   [x] Add Entity Framework Core tracing
 -   [x] Integrate Seq for structured logs and distributed traces
--   [ ] Add background processing where required
 -   [x] Containerize the Finaura API
 -   [x] Add dedicated database migration image
 -   [x] Add custom Keycloak image with realm bootstrap
@@ -1331,8 +1400,7 @@ according to the requirements of each use case.
 -   [x] Add automated test coverage reporting
 -   [x] Integrate SonarQube analysis into CI
 -   [x] Enforce the SonarQube Quality Gate in CI
--   [ ] Add additional resilience mechanisms where required
--   [ ] Publish the first release
+-   [ ] Complete end-to-end workflow tests
 
 ## Project status
 
@@ -1340,33 +1408,54 @@ Finaura is actively under development.
 
 The project foundation, core reporting entities, PostgreSQL persistence,
 authentication, authorization, distributed caching, observability and the
-versioned reporting import upload workflow are implemented and covered by
-automated tests.
+versioned reporting import workflow are implemented and covered by an
+extensive automated test suite.
 
-Original `.xlsx` files can be uploaded through the API, stored through an
-infrastructure abstraction and persisted across Docker container recreation.
-Import registration coordinates PostgreSQL persistence with filesystem
-compensation to avoid leaving successfully stored files behind when the
-database operation fails.
+Original `.xlsx` files can be uploaded through the API, parsed with ClosedXML,
+stored through an infrastructure abstraction and persisted across Docker
+container recreation. Import registration coordinates PostgreSQL persistence
+with filesystem compensation to avoid leaving successfully stored files behind
+when the database operation fails.
 
-The financial position domain model and Entity Framework Core persistence are
-implemented, including strongly typed identifiers and uniqueness constraints
-within a reporting import.
+Successfully parsed Excel rows are transformed into `FinancialPosition`
+records and persisted as part of the import workflow. Source row numbers are
+preserved so later validation issues can be traced back to the original
+workbook. Business-invalid but structurally readable values are intentionally
+stored rather than rejected during parsing.
 
-Excel parsing is implemented in the Infrastructure layer with ClosedXML behind
-an Application-layer abstraction. The parser dynamically maps required
-columns, converts typed values, accumulates recoverable row errors and keeps
-structural parsing separate from business validation. The parser behaviour is
-covered by in-memory workbook tests.
+The initial business validation rules are implemented. Rules share the
+`IReportingValidationRule` abstraction and are composed through
+`ReportingValidationRuleComposite`, allowing the complete validation set to be
+executed through the same interface as an individual rule. Leaf rules are
+registered through keyed dependency injection so the Composite can receive the
+configured rule set without recursively resolving itself.
+
+Testing is deliberately broad and fine-grained. Dedicated Domain, Application,
+Infrastructure, API and Architecture test projects cover invariants,
+persistence, transactions and compensation, Excel parsing, HTTP contracts,
+authentication and authorization, architectural boundaries and individual
+validation rules. NSubstitute is used for lightweight interface substitution
+where appropriate, while purpose-built fakes are retained when tests require
+richer stateful behaviour.
 
 The application can be orchestrated locally through either .NET Aspire or
 Docker Compose. Container images for the API, database migrations and
 Keycloak are built by CI and published to GitHub Container Registry after
 the test suite and SonarQube Quality Gate succeed.
 
-The next major development milestone is integrating Excel parsing and
-financial position persistence into the reporting import workflow, followed
-by implementation of business validation and validation result persistence.
+The remaining scope is intentionally limited to completing the current
+end-to-end reporting workflow: persist validation issues, implement
+`POST /api/reporting-periods/{reportingPeriodId}/validate`, complete reporting
+status transitions and corrected-import handling, implement approval and
+submission with the required authorization and separation-of-duties checks,
+add the reporting-period retrieval endpoint, complete end-to-end workflow
+tests and publish the first release.
+
+Features such as import history/detail APIs, original-file download,
+background processing, message queues, additional external integrations,
+advanced resilience mechanisms, audit extensions and optimistic concurrency
+are deferred until the core project is complete and a concrete need for them
+emerges.
 
 ## Disclaimer
 
