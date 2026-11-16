@@ -262,6 +262,8 @@ dotnet_diagnostic.MA0004.severity = none   # ConfigureAwait(false) is generally 
 dotnet_diagnostic.MA0008.severity = none   # StructLayout is unnecessary for managed-only domain value objects
 dotnet_diagnostic.S2326.severity = none   # Generic marker interfaces use the response type as metadata
 
+MA0015.consider_member_access_as_parameter = true
+
 # Deprecated analyzer rules
 
 dotnet_diagnostic.MA0038.severity = none   # MA0038 is deprecated. CA1822 provides the equivalent rule for detecting instance methods that can be made static.

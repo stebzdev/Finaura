@@ -12,6 +12,7 @@ public sealed class FinauraDbContext(DbContextOptions<FinauraDbContext> options)
     public DbSet<ReportingEntity> ReportingEntities => Set<ReportingEntity>();
     public DbSet<ReportingImport> ReportingImports => Set<ReportingImport>();
     public DbSet<FinancialPosition> FinancialPositions => Set<FinancialPosition>();
+    public DbSet<ReportingImportValidationIssue> ReportingImportValidationIssues => Set<ReportingImportValidationIssue>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -111,6 +111,38 @@ namespace Finaura.Application.Migrations
                     b.ToTable("reporting_imports", (string)null);
                 });
 
+            modelBuilder.Entity("Finaura.Domain.ReportingImports.ReportingImportValidationIssue", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Field")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ReportingImportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SourceRowNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportingImportId");
+
+                    b.ToTable("reporting_import_validation_issues", (string)null);
+                });
+
             modelBuilder.Entity("Finaura.Domain.ReportingPeriods.ReportingPeriod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -157,6 +189,15 @@ namespace Finaura.Application.Migrations
                     b.HasOne("Finaura.Domain.ReportingPeriods.ReportingPeriod", null)
                         .WithMany("Imports")
                         .HasForeignKey("ReportingPeriodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Finaura.Domain.ReportingImports.ReportingImportValidationIssue", b =>
+                {
+                    b.HasOne("Finaura.Domain.ReportingImports.ReportingImport", null)
+                        .WithMany()
+                        .HasForeignKey("ReportingImportId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

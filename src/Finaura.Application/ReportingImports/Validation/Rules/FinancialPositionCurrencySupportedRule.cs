@@ -13,7 +13,7 @@ internal sealed class FinancialPositionCurrencySupportedRule : IReportingValidat
         ArgumentNullException.ThrowIfNull(positions);
 
         return [.. positions
-            .Where(position => !string.IsNullOrWhiteSpace(position.Currency) && 
+            .Where(position => !string.IsNullOrWhiteSpace(position.Currency) &&
                                 !SupportedCurrencies.Contains(position.Currency))
             .Select(position => new ReportingValidationIssue
             {
