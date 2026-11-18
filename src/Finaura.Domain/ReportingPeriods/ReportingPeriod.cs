@@ -18,6 +18,8 @@ public sealed class ReportingPeriod
 
     public IReadOnlyCollection<ReportingImport> Imports => _imports;
 
+    public ReportingImport? CurrentImport => _imports.MaxBy(x => x.Version);
+
     private ReportingPeriod()
     {
     }
@@ -60,5 +62,15 @@ public sealed class ReportingPeriod
         Status = ReportingStatus.Imported;
 
         return reportingImport;
+    }
+
+    public void ApplyValidationResult(bool hasBlockingErrors)
+    {
+        if (Status != ReportingStatus.Imported)
+        {
+            throw new InvalidOperationException($"A reporting period in status '{Status}' cannot be validated.");
+        }
+
+        Status = hasBlockingErrors ? ReportingStatus.ValidationFailed : ReportingStatus.Validated;
     }
 }

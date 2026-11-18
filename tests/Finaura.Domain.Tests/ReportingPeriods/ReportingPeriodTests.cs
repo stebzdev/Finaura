@@ -108,6 +108,47 @@ public sealed class ReportingPeriodTests
         Assert.Equal("Original file name cannot be empty.", exception.Message);
     }
 
+    [Fact]
+    public void ApplyValidationResult_WithBlockingErrors_ShouldSetValidationFailed()
+    {
+        var reportingPeriod = CreateReportingPeriod();
+        reportingPeriod.RegisterImport("positions.xlsx", DateTimeOffset.UtcNow);
+
+        reportingPeriod.ApplyValidationResult(hasBlockingErrors: true);
+
+        Assert.Equal(ReportingStatus.ValidationFailed, reportingPeriod.Status);
+    }
+
+    [Fact]
+    public void ApplyValidationResult_WithoutBlockingErrors_ShouldSetValidated()
+    {
+        var reportingPeriod = CreateReportingPeriod();
+        reportingPeriod.RegisterImport("positions.xlsx", DateTimeOffset.UtcNow);
+
+        reportingPeriod.ApplyValidationResult(hasBlockingErrors: false);
+
+        Assert.Equal(ReportingStatus.Validated, reportingPeriod.Status);
+    }
+
+    [Fact]
+    public void ApplyValidationResult_WhenStatusIsNotImported_ShouldThrow()
+    {
+        var reportingPeriod = CreateReportingPeriod();
+
+        Assert.Throws<InvalidOperationException>(() => reportingPeriod.ApplyValidationResult(hasBlockingErrors: false));
+    }
+
+    [Fact]
+    public void CurrentImport_WithMultipleImports_ShouldReturnLatestVersion()
+    {
+        var reportingPeriod = CreateReportingPeriod();
+
+        reportingPeriod.RegisterImport("positions-v1.xlsx", DateTimeOffset.UtcNow);
+        var secondImport = reportingPeriod.RegisterImport("positions-v2.xlsx", DateTimeOffset.UtcNow);
+
+        Assert.Equal(secondImport.Id, reportingPeriod.CurrentImport?.Id);
+    }
+
     private static ReportingPeriod CreateReportingPeriod()
     {
         return ReportingPeriod.Create(
