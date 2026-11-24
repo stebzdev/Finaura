@@ -7,6 +7,7 @@ using Finaura.Application.ReportingImports.Register;
 using Finaura.Application.ReportingImports.Validation;
 using Finaura.Application.ReportingImports.Validation.Rules;
 using Finaura.Application.ReportingPeriods.Create;
+using Finaura.Application.ReportingPeriods.Validate;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
@@ -52,6 +53,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddKeyedScoped<IReportingValidationRule, FinancialPositionCurrencySupportedRule>(ReportingValidationRuleComposite.RuleKey);
         services.AddKeyedScoped<IReportingValidationRule, FinancialPositionNegativeAmountRule>(ReportingValidationRuleComposite.RuleKey);
         services.AddKeyedScoped<IReportingValidationRule, ReportingImportEmptyRule>(ReportingValidationRuleComposite.RuleKey);
+
+        services.AddScoped<ValidateReportingPeriodHandler>();
 
         services.AddScoped<IReportingValidationRule, ReportingValidationRuleComposite>();
 

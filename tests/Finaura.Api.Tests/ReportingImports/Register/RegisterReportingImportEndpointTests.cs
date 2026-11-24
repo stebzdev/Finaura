@@ -31,8 +31,7 @@ public sealed class RegisterReportingImportEndpointTests(ApiFixture fixture) : A
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var result =
-            await response.Content.ReadFromJsonAsync<RegisterReportingImportResponse>();
+        var result = await response.Content.ReadFromJsonAsync<RegisterReportingImportResponse>();
 
         Assert.NotNull(result);
         Assert.NotEqual(Guid.Empty, result.Id);

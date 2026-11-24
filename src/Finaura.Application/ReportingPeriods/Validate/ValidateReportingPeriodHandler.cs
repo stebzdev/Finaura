@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finaura.Application.ReportingPeriods.Validate;
 
-internal sealed class ValidateReportingPeriodHandler(FinauraDbContext dbContext, IReportingValidationRule validationRule)
+public sealed class ValidateReportingPeriodHandler(FinauraDbContext dbContext, IReportingValidationRule validationRule)
 {
     public async Task<Result<ValidateReportingPeriodResult>> HandleAsync(
         ValidateReportingPeriodCommand command,

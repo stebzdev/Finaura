@@ -8,7 +8,7 @@ internal static class HttpRequestMessageExtensions
 
         if (roles.Length > 0)
         {
-            request.Headers.Add(TestAuthDefaults.RolesHeader,  string.Join(',', roles));
+            request.Headers.Add(TestAuthDefaults.RolesHeader, string.Join(',', roles));
         }
 
         return request;

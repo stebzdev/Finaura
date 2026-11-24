@@ -6,6 +6,7 @@ using Finaura.Api.ReportingEntities.Create;
 using Finaura.Api.ReportingEntities.GetById;
 using Finaura.Api.ReportingImports.Register;
 using Finaura.Api.ReportingPeriods.Create;
+using Finaura.Api.ReportingPeriods.Validate;
 using Finaura.Application;
 using Finaura.Infrastructure;
 
@@ -46,5 +47,6 @@ app.MapCreateReportingPeriod();
 app.MapCreateReportingEntity();
 app.MapGetReportingEntity();
 app.MapRegisterReportingImport();
+app.MapValidateReportingPeriod();
 
 await app.RunAsync();
