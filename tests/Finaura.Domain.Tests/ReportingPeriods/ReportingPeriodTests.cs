@@ -149,6 +149,30 @@ public sealed class ReportingPeriodTests
         Assert.Equal(secondImport.Id, reportingPeriod.CurrentImport?.Id);
     }
 
+    [Fact]
+    public void Approve_WhenStatusIsValidated_ShouldSetStatusToApproved()
+    {
+        var reportingPeriod = CreateReportingPeriod();
+
+        reportingPeriod.RegisterImport(
+            "positions.xlsx",
+            TimeProvider.System.GetUtcNow());
+
+        reportingPeriod.ApplyValidationResult(hasBlockingErrors: false);
+
+        reportingPeriod.Approve();
+
+        Assert.Equal(ReportingStatus.Approved, reportingPeriod.Status);
+    }
+
+    [Fact]
+    public void Approve_WhenStatusIsNotValidated_ShouldThrow()
+    {
+        var reportingPeriod = CreateReportingPeriod();
+
+        Assert.Throws<InvalidOperationException>(reportingPeriod.Approve);
+    }
+
     private static ReportingPeriod CreateReportingPeriod()
     {
         return ReportingPeriod.Create(

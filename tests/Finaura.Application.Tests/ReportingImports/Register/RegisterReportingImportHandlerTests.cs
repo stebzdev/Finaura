@@ -4,7 +4,9 @@ using Finaura.Application.ReportingImports.Register;
 using Finaura.Application.Tests.Setup;
 using Finaura.Domain.FinancialPositions;
 using Finaura.Domain.ReportingEntities;
+using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
+using Finaura.Domain.Validation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -373,6 +375,110 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal("XYZ", position.Currency);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_WhenReportingPeriodWasValidatedOrValidationFailed_ShouldCreateNewImportAndSetStatusToImported(
+        bool hasBlockingErrors)
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+
+        reportingPeriod.RegisterImport(
+            "positions-v1.xlsx",
+            TimeProvider.System.GetUtcNow());
+
+        reportingPeriod.ApplyValidationResult(hasBlockingErrors);
+
+        await DbContext.SaveChangesAsync();
+
+        DbContext.ChangeTracker.Clear();
+
+        await using var content = new MemoryStream("corrected content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(
+            reportingPeriod.Id,
+            "positions-v2.xlsx",
+            content);
+
+        var storage = new FakeReportingImportStorage();
+        var parser = new FakeReportingImportParser(CreateParsedImport());
+        var handler = CreateHandler(storage, parser);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value.Version);
+
+        DbContext.ChangeTracker.Clear();
+
+        var persistedPeriod = await DbContext.ReportingPeriods
+            .Include(x => x.Imports)
+            .SingleAsync(x => x.Id == reportingPeriod.Id);
+
+        Assert.Equal(ReportingStatus.Imported, persistedPeriod.Status);
+        Assert.Equal(2, persistedPeriod.Imports.Count);
+        Assert.Equal(2, persistedPeriod.CurrentImport?.Version);
+        Assert.Equal(result.Value.Id, persistedPeriod.CurrentImport?.Id);
+    }
+
+    [Fact]
+    public async Task Handle_WhenUploadingCorrectedImport_ShouldPreservePreviousImportData()
+    {
+        var (reportingPeriod, firstImport, firstPosition, firstIssue) = await CreateValidationFailedReportingPeriodAsync();
+
+        await using var content = new MemoryStream("corrected content"u8.ToArray());
+
+        var command = new RegisterReportingImportCommand(
+            reportingPeriod.Id,
+            "positions-v2.xlsx",
+            content);
+
+        var storage = new FakeReportingImportStorage();
+        var parser = new FakeReportingImportParser(CreateParsedImport());
+        var handler = CreateHandler(storage, parser);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value.Version);
+
+        DbContext.ChangeTracker.Clear();
+
+        var persistedPeriod = await DbContext.ReportingPeriods
+            .Include(x => x.Imports)
+            .SingleAsync(x => x.Id == reportingPeriod.Id);
+
+        var firstImportPositions = await DbContext.FinancialPositions
+            .Where(x => x.ReportingImportId == firstImport.Id)
+            .ToArrayAsync();
+
+        var firstImportIssues = await DbContext.ReportingImportValidationIssues
+            .Where(x => x.ReportingImportId == firstImport.Id)
+            .ToArrayAsync();
+
+        var currentImportPositions = await DbContext.FinancialPositions
+            .Where(x => x.ReportingImportId == result.Value.Id)
+            .ToArrayAsync();
+
+        var currentImportIssues = await DbContext.ReportingImportValidationIssues
+            .Where(x => x.ReportingImportId == result.Value.Id)
+            .ToArrayAsync();
+
+        Assert.Equal(ReportingStatus.Imported, persistedPeriod.Status);
+        Assert.Equal(2, persistedPeriod.Imports.Count);
+        Assert.Equal(result.Value.Id, persistedPeriod.CurrentImport?.Id);
+
+        var firstOfFirstImportPositions = Assert.Single(firstImportPositions);
+        Assert.Equal(firstPosition.Id, firstOfFirstImportPositions.Id);
+
+        Assert.NotEmpty(currentImportPositions);
+
+        var firstOfFirstImportIssues = Assert.Single(firstImportIssues);
+        Assert.Equal(firstIssue.Id, firstOfFirstImportIssues.Id);
+
+        Assert.Empty(currentImportIssues);
+    }
+
     private async Task<ReportingPeriod> CreateReportingPeriodAsync()
     {
         var reportingEntity = ReportingEntity.Create(
@@ -425,5 +531,57 @@ public sealed class RegisterReportingImportHandlerTests(PostgreSqlFixture fixtur
         Assert.Equal(expected.Category, position.Category);
         Assert.Equal(expected.Amount, position.Amount);
         Assert.Equal(expected.Currency, position.Currency);
+    }
+
+    private async Task<(
+        ReportingPeriod Period,
+        ReportingImport Import,
+        FinancialPosition Position,
+        ReportingImportValidationIssue Issue)>
+        CreateValidationFailedReportingPeriodAsync()
+    {
+        var reportingPeriod = await CreateReportingPeriodAsync();
+
+        var reportingImport = reportingPeriod.RegisterImport(
+            "positions-v1.xlsx",
+            TimeProvider.System.GetUtcNow());
+
+        var financialPosition = FinancialPosition.Create(
+            new FinancialPositionData
+            {
+                ReportingImportId = reportingImport.Id,
+                SourceRowNumber = 2,
+                Code = "OLD001",
+                Description = "Previous financial position",
+                Category = "Assets",
+                Amount = 100m,
+                Currency = "EUR",
+            });
+
+        var validationIssue = ReportingImportValidationIssue.Create(
+            new ReportingImportValidationIssueData
+            {
+                ReportingImportId = reportingImport.Id,
+                Code = "FinancialPosition.CodeRequired",
+                Message = "Financial position code is required.",
+                Severity = ValidationSeverity.Error,
+                SourceRowNumber = 2,
+                Field = nameof(FinancialPosition.Code),
+            });
+
+        DbContext.FinancialPositions.Add(financialPosition);
+        DbContext.ReportingImportValidationIssues.Add(validationIssue);
+
+        reportingPeriod.ApplyValidationResult(hasBlockingErrors: true);
+
+        await DbContext.SaveChangesAsync();
+
+        DbContext.ChangeTracker.Clear();
+
+        return (
+            reportingPeriod,
+            reportingImport,
+            financialPosition,
+            validationIssue);
     }
 }

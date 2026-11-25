@@ -6,6 +6,7 @@ using Finaura.Application.ReportingEntities.GetById;
 using Finaura.Application.ReportingImports.Register;
 using Finaura.Application.ReportingImports.Validation;
 using Finaura.Application.ReportingImports.Validation.Rules;
+using Finaura.Application.ReportingPeriods.Approve;
 using Finaura.Application.ReportingPeriods.Create;
 using Finaura.Application.ReportingPeriods.Validate;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +43,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<CreateReportingEntityHandler>();
         services.AddScoped<GetReportingEntityHandler>();
         services.AddScoped<RegisterReportingImportHandler>();
+        services.AddScoped<ApproveReportingPeriodHandler>();
 
         services.AddSingleton(TimeProvider.System);
 

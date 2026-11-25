@@ -1,0 +1,16 @@
+﻿using Finaura.Application.Common.Results;
+
+namespace Finaura.Application.ReportingPeriods.Approve;
+
+public static class ApproveReportingPeriodErrors
+{
+    public static readonly Error NotFound = new(
+        "ReportingPeriod.NotFound",
+        "The specified reporting period does not exist.",
+        ErrorType.NotFound);
+
+    public static readonly Error InvalidStatus = new(
+        "ReportingPeriod.InvalidStatusForApproval",
+        "The reporting period cannot be approved in its current status.",
+        ErrorType.Conflict);
+}

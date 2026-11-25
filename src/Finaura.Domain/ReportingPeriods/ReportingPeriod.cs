@@ -73,4 +73,14 @@ public sealed class ReportingPeriod
 
         Status = hasBlockingErrors ? ReportingStatus.ValidationFailed : ReportingStatus.Validated;
     }
+
+    public void Approve()
+    {
+        if (Status != ReportingStatus.Validated)
+        {
+            throw new InvalidOperationException($"A reporting period in status '{Status}' cannot be approved.");
+        }
+
+        Status = ReportingStatus.Approved;
+    }
 }
