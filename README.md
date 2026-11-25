@@ -1515,6 +1515,34 @@ The Outbox and background-processing approach is intentionally not part of the
 current completion scope because guaranteed asynchronous delivery is not
 required by the project today.
 
+
+### Union-based application results
+
+The current application uses a custom `Result<T>` pattern to represent expected
+application outcomes without relying on exceptions for normal control flow.
+
+A possible future evolution would be to replace this custom result abstraction
+with union-based result types, where each use case explicitly declares the
+possible outcomes it can return.
+
+For example, an approval use case could conceptually return a union of:
+
+``` text
+Approved
+| ReportingPeriodNotFound
+| InvalidReportingPeriodStatus
+```
+
+This would make the set of expected outcomes part of the handler contract,
+reduce reliance on a generic error container and allow consumers to handle
+individual cases through exhaustive pattern matching.
+
+The current `Result<T>` implementation is intentionally retained for now
+because it is simple, consistent across the application and already integrated
+with the API Problem Details mapping. Moving to union-based results would be an
+architectural refinement rather than a requirement for completing the current
+reporting workflow.
+
 ## Disclaimer
 
 Finaura is a personal portfolio and educational project.
