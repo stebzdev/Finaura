@@ -2,7 +2,7 @@
 
 namespace Finaura.Application.ReportingImports.Register;
 
-public static class RegisterReportingImportErrors
+internal static class RegisterReportingImportErrors
 {
     public static readonly Error ReportingPeriodNotFound = new(
         "ReportingImport.ReportingPeriodNotFound",

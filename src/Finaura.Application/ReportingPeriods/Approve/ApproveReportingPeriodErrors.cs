@@ -2,7 +2,7 @@
 
 namespace Finaura.Application.ReportingPeriods.Approve;
 
-public static class ApproveReportingPeriodErrors
+internal static class ApproveReportingPeriodErrors
 {
     public static readonly Error NotFound = new(
         "ReportingPeriod.NotFound",

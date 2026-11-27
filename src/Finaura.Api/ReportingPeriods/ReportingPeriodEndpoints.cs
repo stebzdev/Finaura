@@ -1,6 +1,7 @@
 ﻿using Finaura.Api.ReportingImports.Register;
 using Finaura.Api.ReportingPeriods.Approve;
 using Finaura.Api.ReportingPeriods.Create;
+using Finaura.Api.ReportingPeriods.GetById;
 using Finaura.Api.ReportingPeriods.Submit;
 using Finaura.Api.ReportingPeriods.Validate;
 
@@ -19,6 +20,7 @@ internal static class ReportingPeriodEndpoints
         group.MapValidateReportingPeriod();
         group.MapApproveReportingPeriod();
         group.MapSubmitReportingPeriod();
+        group.MapGetReportingPeriodById();
 
         return app;
     }

@@ -2,7 +2,7 @@
 
 namespace Finaura.Application.ReportingPeriods.Validate;
 
-public static class ValidateReportingPeriodErrors
+internal static class ValidateReportingPeriodErrors
 {
     public static readonly Error NotFound = new(
         "ReportingPeriod.NotFound",

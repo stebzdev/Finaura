@@ -1,6 +1,6 @@
 ﻿using Finaura.Domain.Validation;
 
-namespace Finaura.Api.ReportingPeriods.Validate;
+namespace Finaura.Api.ReportingPeriods;
 
 internal sealed record ValidationIssueResponse(
     string Code,

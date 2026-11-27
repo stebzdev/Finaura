@@ -2,7 +2,7 @@
 
 namespace Finaura.Application.ReportingPeriods.Create;
 
-public static class CreateReportingPeriodErrors
+internal static class CreateReportingPeriodErrors
 {
     public static readonly Error AlreadyExists = new(
         "ReportingPeriod.AlreadyExists",

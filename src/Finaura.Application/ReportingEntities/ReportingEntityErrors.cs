@@ -2,7 +2,7 @@
 
 namespace Finaura.Application.ReportingEntities;
 
-public static class ReportingEntityErrors
+internal static class ReportingEntityErrors
 {
     public static readonly Error AlreadyExists = new(
         "ReportingEntity.AlreadyExists",

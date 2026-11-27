@@ -132,7 +132,7 @@ public sealed class SubmitReportingPeriodEndpointTests(ApiFixture fixture)
 
     private async Task<Guid> CreateReportingPeriodAsync(bool approved)
     {
-        using var scope = Services.CreateScope();
+        await using var scope = Services.CreateAsyncScope();
 
         var dbContext = scope.ServiceProvider.GetRequiredService<FinauraDbContext>();
 

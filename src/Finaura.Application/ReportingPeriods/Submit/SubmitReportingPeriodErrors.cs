@@ -2,7 +2,7 @@
 
 namespace Finaura.Application.ReportingPeriods.Submit;
 
-public static class SubmitReportingPeriodErrors
+internal static class SubmitReportingPeriodErrors
 {
     public static readonly Error NotFound = new(
         "ReportingPeriod.NotFound",
