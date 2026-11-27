@@ -34,6 +34,16 @@ services:
     volumes:
       - starter-seq-data:/data
 
+  mailpit:
+    image: axllent/mailpit:v1.31.5
+    ports:
+     - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   keycloak:
     image: ghcr.io/stebzdev/finaura-keycloak:latest
     command: start-dev --import-realm
@@ -70,6 +80,15 @@ services:
 
       ReportingImportStorage__BasePath: /app/imports
 
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+      Smtp__Security: "None"
+      Smtp__Sender: "finaura@example.com"
+      Smtp__Username: ""
+      Smtp__Password: ""
+      Smtp__TimeoutSeconds: "10"
+      SubmissionNotification__Recipient: "reporting@example.com"
+
     depends_on:
       finaura-migrations:
         condition: service_completed_successfully
@@ -77,6 +96,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_started
+      mailpit:
+        condition: service_healthy
 
     volumes:
       - reporting-imports:/app/imports
