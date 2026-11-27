@@ -41,14 +41,14 @@ architectural patterns only when they provide a concrete benefit.
 
 ## Current status
 
-The project foundation, reporting import workflow and the first validation
-components are currently implemented.
+The project foundation, reporting import workflow, validation workflow and
+approval workflow are currently implemented.
 
 The application currently includes:
 
 -   Clean Architecture combined with Vertical Slice Architecture
--   `ReportingEntity`, `ReportingPeriod`, `ReportingImport` and
-    `FinancialPosition` domain models
+-   `ReportingEntity`, `ReportingPeriod`, `ReportingImport`,
+    `FinancialPosition` and persisted reporting validation issue domain models
 -   Strongly typed identifiers and domain value objects, including
     `ReferencePeriod`
 -   Versioned reporting imports within a reporting period
@@ -69,10 +69,19 @@ The application currently includes:
 -   Source-row tracking for imported financial positions
 -   Persistence of business-invalid but structurally readable values so that
     validation can report them explicitly
+-   Corrected-import handling with version preservation and historical
+    financial positions and validation issues
 -   PostgreSQL persistence with Entity Framework Core
 -   Database migrations
 -   Reporting entity creation and retrieval
 -   Reporting period creation
+-   Reporting period validation through
+    `POST /api/reporting-periods/{reportingPeriodId}/validate`
+-   Persisted validation issues associated with the validated import version
+-   Reporting period approval through
+    `POST /api/reporting-periods/{reportingPeriodId}/approve`
+-   Workflow transitions through `Draft`, `Imported`, `ValidationFailed`,
+    `Validated` and `Approved`
 -   Duplicate reporting entity and reporting period protection
 -   Consistent application errors using a Result pattern
 -   Problem Details HTTP error responses
@@ -83,8 +92,8 @@ The application currently includes:
 -   `Admin`, `Reviewer` and `User` application roles
 -   HybridCache with local in-memory caching and Redis distributed caching
 -   Cache-aside retrieval of reporting entities
--   Initial reporting validation rules for required and supported values,
-    duplicate codes, negative amounts and empty imports
+-   Reporting validation rules for required and supported values, duplicate
+    codes, negative amounts and empty imports
 -   Composite-based validation rule orchestration through
     `IReportingValidationRule`
 -   Keyed dependency injection for composing leaf validation rules without
@@ -120,11 +129,9 @@ The application currently includes:
 -   ASP.NET Core, `HttpClient` and Entity Framework Core tracing
 -   Seq integration for structured logs and distributed traces
 
-The import pipeline now parses uploaded Excel workbooks and persists the
-corresponding financial positions as part of the registration workflow.
-Business validation rules and their Composite orchestration are implemented
-and covered by automated tests. Persisting validation results and exposing the
-validation endpoint are the next major development steps.
+The import, validation and approval flows are implemented and covered by
+automated tests. The main remaining workflow capability is submission, together
+with a lightweight email notification and the final end-to-end workflow tests.
 
 ## Core workflow
 
@@ -248,9 +255,13 @@ ValidationFailed
 Validated
 ```
 
-Once financial positions and validation results are implemented, uploading a
-new version will also replace the active financial positions, invalidate the
-previous validation results and require validation to run again.
+A corrected upload preserves the previous import, its financial positions and
+its validation issues as historical data. The new import becomes current,
+receives its own financial positions, contains no validation issues until it is
+validated and moves the reporting period back to `Imported`.
+
+Validation always operates on the current import version, so a corrected upload
+must be validated again before approval.
 
 ### 5. Approve the reporting period
 
@@ -260,14 +271,11 @@ A validated reporting period can be approved:
 POST /api/reporting-periods/{reportingPeriodId}/approve
 ```
 
-Before approval, the system will verify that:
+Before approval, the system verifies that:
 
 -   the reporting period is in the `Validated` state;
--   no blocking validation errors exist;
--   the current import version is the same version that was successfully
-    validated;
--   the user has permission to approve the report;
--   the user approving the report is not the same user who prepared it.
+-   the validated state still refers to the current import version;
+-   the user has permission to approve the report.
 
 After approval, the reporting period moves to:
 
@@ -358,7 +366,6 @@ Some example business rules are:
 -   A report cannot be approved if blocking validation errors exist
 -   A report must be approved before it can be submitted
 -   A submitted report cannot be modified
--   The user who prepares a report cannot approve the same report
 
 ## Architecture
 
@@ -402,7 +409,9 @@ Finaura.Application/
 │   └── GetById/
 │
 ├── ReportingPeriods/
-│   └── Create/
+│   ├── Create/
+│   ├── Validate/
+│   └── Approve/
 │
 └── ReportingImports/
     ├── Parsing/
@@ -466,8 +475,10 @@ The project also contains:
 -   Reporting import parsing contracts and parser result models
 -   Financial position persistence and database mappings
 -   Business validation rules for imported financial positions
+-   Persisted validation issues associated with reporting import versions
 -   Composite-based validation rule orchestration
 -   Keyed dependency injection for composing validation rules
+-   Reporting period validation and approval use cases
 
 Entity Framework Core is used directly inside application handlers.
 
@@ -524,6 +535,10 @@ It currently provides:
 -   Redis as the distributed cache implementation used by HybridCache
 -   Filesystem-backed storage for original reporting import files
 -   ClosedXML-based parsing for imported Excel workbooks
+
+The submission workflow is planned to add a small SMTP-based notification
+implementation in Infrastructure using MailKit behind an Application-layer
+abstraction.
 
 The reporting import storage and parsing abstractions are defined in
 `Finaura.Application`, while the filesystem-specific storage implementation
@@ -1022,6 +1037,10 @@ Finaura currently uses:
 -   Shared MSBuild configuration
 -   EditorConfig
 
+MailKit is planned for the submission notification integration. It will remain
+confined to Infrastructure behind an Application-layer notification
+abstraction.
+
 The remaining development scope is intentionally focused on completing the
 current reporting workflow. Additional technologies or infrastructure
 capabilities are deferred unless they become necessary to implement that
@@ -1061,11 +1080,13 @@ Warnings do not prevent a reporting period from becoming valid, while
 
 Validation rules are composed using the Composite pattern. Both individual
 rules and `ReportingValidationRuleComposite` implement
-`IReportingValidationRule`, allowing the future validation handler to depend on
-one abstraction while executing the complete rule set.
+`IReportingValidationRule`, allowing the validation handler to depend on one
+abstraction while executing the complete rule set.
 
-Persisting validation issues and connecting the rule Composite to
-`POST /api/reporting-periods/{reportingPeriodId}/validate` are the next steps.
+Validation issues are persisted against the current `ReportingImport`. If at
+least one `Error` issue is produced, the reporting period moves to
+`ValidationFailed`; otherwise it moves to `Validated`. Warnings are persisted
+but do not block validation.
 
 ## Testing strategy
 
@@ -1269,15 +1290,14 @@ GET  /api/reporting-entities/{id}
 
 POST /api/reporting-periods
 POST /api/reporting-periods/{reportingPeriodId}/imports
+POST /api/reporting-periods/{reportingPeriodId}/validate
+POST /api/reporting-periods/{reportingPeriodId}/approve
 ```
 
 ### Planned
 
 ``` http
 GET  /api/reporting-periods/{reportingPeriodId}
-
-POST /api/reporting-periods/{reportingPeriodId}/validate
-POST /api/reporting-periods/{reportingPeriodId}/approve
 POST /api/reporting-periods/{reportingPeriodId}/submit
 ```
 
@@ -1320,7 +1340,7 @@ enhancements are deferred until the core project is complete.
 -   [x] Model `ReferencePeriod`
 -   [x] Add domain exceptions
 -   [x] Add domain unit tests
--   [ ] Implement reporting status transitions
+-   [ ] Complete the final `Approved` -> `Submitted` status transition
 
 ### Phase 3 --- Persistence
 
@@ -1370,20 +1390,19 @@ enhancements are deferred until the core project is complete.
 -   [x] Compose validation rules using the Composite pattern
 -   [x] Register validation leaf rules through keyed dependency injection
 -   [x] Add focused automated tests for parsing, persistence and validation
--   [ ] Store validation results
--   [ ] Add reporting period validation endpoint
--   [ ] Complete corrected import handling and invalidate previous validation results
--   [ ] Prevent invalid report approvals
+-   [x] Store validation results
+-   [x] Add reporting period validation endpoint
+-   [x] Complete corrected import handling while preserving previous import data
+-   [x] Prevent invalid report approvals
 
 ### Phase 6 --- Approval and submission
 
--   [ ] Implement report approval
+-   [x] Implement report approval
 -   [ ] Implement report submission
--   [ ] Enforce workflow state transitions
--   [ ] Enforce separation of duties
--   [ ] Add workflow authorization policies
+-   [ ] Add best-effort submission email notification with MailKit
+-   [ ] Complete workflow authorization for submission
 
-### Phase 7 --- Completion and release
+### Phase 7 --- Completion
 
 -   [x] Add .NET SDK, Meziantou, Roslynator and Sonar C# analyzers
 -   [x] Add static code analysis with SonarQube Cloud
@@ -1419,43 +1438,110 @@ when the database operation fails.
 
 Successfully parsed Excel rows are transformed into `FinancialPosition`
 records and persisted as part of the import workflow. Source row numbers are
-preserved so later validation issues can be traced back to the original
-workbook. Business-invalid but structurally readable values are intentionally
-stored rather than rejected during parsing.
+preserved so validation issues can be traced back to the original workbook.
+Business-invalid but structurally readable values are intentionally stored
+rather than rejected during parsing.
 
-The initial business validation rules are implemented. Rules share the
+Business validation is implemented end to end. Validation rules share the
 `IReportingValidationRule` abstraction and are composed through
-`ReportingValidationRuleComposite`, allowing the complete validation set to be
-executed through the same interface as an individual rule. Leaf rules are
-registered through keyed dependency injection so the Composite can receive the
-configured rule set without recursively resolving itself.
+`ReportingValidationRuleComposite`. Validation issues are persisted against the
+current import, and the reporting period transitions to either
+`ValidationFailed` or `Validated` depending on whether blocking errors exist.
+
+Corrected uploads create a new current import version while preserving previous
+imports, financial positions and validation issues as historical data. The new
+version returns the reporting period to `Imported` and must be validated again
+before approval.
+
+Approval is implemented for reporting periods in the `Validated` state, with
+authorization enforced at the API boundary. Invalid workflow transitions are
+protected both by the domain model and by application-level Result errors.
 
 Testing is deliberately broad and fine-grained. Dedicated Domain, Application,
 Infrastructure, API and Architecture test projects cover invariants,
-persistence, transactions and compensation, Excel parsing, HTTP contracts,
-authentication and authorization, architectural boundaries and individual
-validation rules. NSubstitute is used for lightweight interface substitution
-where appropriate, while purpose-built fakes are retained when tests require
-richer stateful behaviour.
+persistence, transactions and compensation, Excel parsing, validation,
+corrected imports, HTTP contracts, authentication and authorization,
+architectural boundaries and workflow transitions. NSubstitute is used for
+lightweight interface substitution where appropriate, while purpose-built
+fakes are retained when tests require richer stateful behaviour.
 
 The application can be orchestrated locally through either .NET Aspire or
 Docker Compose. Container images for the API, database migrations and
 Keycloak are built by CI and published to GitHub Container Registry after
 the test suite and SonarQube Quality Gate succeed.
 
-The remaining scope is intentionally limited to completing the current
-end-to-end reporting workflow: persist validation issues, implement
-`POST /api/reporting-periods/{reportingPeriodId}/validate`, complete reporting
-status transitions and corrected-import handling, implement approval and
-submission with the required authorization and separation-of-duties checks,
-add the reporting-period retrieval endpoint, complete end-to-end workflow
-tests and publish the first release.
+The main remaining workflow work is the reporting-period retrieval endpoint,
+the `Approved` -> `Submitted` transition and submit endpoint, a lightweight
+best-effort email notification using MailKit and the final end-to-end workflow
+tests.
 
-Features such as import history/detail APIs, original-file download,
-background processing, message queues, additional external integrations,
-advanced resilience mechanisms, audit extensions and optimistic concurrency
-are deferred until the core project is complete and a concrete need for them
-emerges.
+## Possible future evolution
+
+### Reliable submission notifications
+
+The initial submission notification is intentionally planned as a simple
+best-effort SMTP integration using MailKit. Submission remains the business
+operation, while email delivery is treated as an ancillary notification.
+
+If stronger delivery guarantees become necessary, the notification flow could
+evolve toward a transactional Outbox pattern combined with background
+processing:
+
+``` text
+Submit reporting period
+        |
+        v
+Persist status = Submitted
+Persist OutboxMessage
+        |
+        v
+Commit transaction
+        |
+        v
+BackgroundService
+        |
+        v
+Send email
+        |
+        v
+Mark outbox message as processed
+```
+
+This design would decouple the reporting submission from SMTP availability,
+allow retries and prevent a temporary email failure from invalidating an
+already committed business transition.
+
+The Outbox and background-processing approach is intentionally not part of the
+current completion scope because guaranteed asynchronous delivery is not
+required by the project today.
+
+
+### Union-based application results
+
+The current application uses a custom `Result<T>` pattern to represent expected
+application outcomes without relying on exceptions for normal control flow.
+
+A possible future evolution would be to replace this custom result abstraction
+with union-based result types, where each use case explicitly declares the
+possible outcomes it can return.
+
+For example, an approval use case could conceptually return a union of:
+
+``` text
+Approved
+| ReportingPeriodNotFound
+| InvalidReportingPeriodStatus
+```
+
+This would make the set of expected outcomes part of the handler contract,
+reduce reliance on a generic error container and allow consumers to handle
+individual cases through exhaustive pattern matching.
+
+The current `Result<T>` implementation is intentionally retained for now
+because it is simple, consistent across the application and already integrated
+with the API Problem Details mapping. Moving to union-based results would be an
+architectural refinement rather than a requirement for completing the current
+reporting workflow.
 
 ## Disclaimer
 
