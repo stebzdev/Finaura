@@ -8,9 +8,8 @@ internal static class ApproveReportingPeriodEndpoint
 {
     public static void MapApproveReportingPeriod(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/reporting-periods/{reportingPeriodId:guid}/approve", HandleAsync)
+        app.MapPost("/{reportingPeriodId:guid}/approve", HandleAsync)
             .RequireAuthorization(policy => policy.RequireRole("Reviewer", "Admin"))
-            .WithName("ApproveReportingPeriod")
             .Produces<ApproveReportingPeriodResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

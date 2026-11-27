@@ -5,26 +5,36 @@ using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
 using Finaura.Domain.Validation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Finaura.Application.ReportingPeriods.Validate;
 
-public sealed class ValidateReportingPeriodHandler(FinauraDbContext dbContext, IReportingValidationRule validationRule)
+public sealed class ValidateReportingPeriodHandler(
+    FinauraDbContext dbContext,
+    IReportingValidationRule validationRule,
+    ILogger<ValidateReportingPeriodHandler> logger)
 {
     public async Task<Result<ValidateReportingPeriodResult>> HandleAsync(
         ValidateReportingPeriodCommand command,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(command);
+
         var reportingPeriod = await dbContext.ReportingPeriods
             .Include(x => x.Imports)
             .SingleOrDefaultAsync(x => x.Id == command.ReportingPeriodId, cancellationToken);
 
         if (reportingPeriod is null)
         {
+            ValidateReportingPeriodLogs.NotFound(logger, command.ReportingPeriodId.Value);
+
             return ValidateReportingPeriodErrors.NotFound;
         }
 
         if (reportingPeriod.Status != ReportingStatus.Imported)
         {
+            ValidateReportingPeriodLogs.InvalidStatus(logger, reportingPeriod.Id.Value, reportingPeriod.Status);
+
             return ValidateReportingPeriodErrors.InvalidStatus;
         }
 
@@ -39,9 +49,7 @@ public sealed class ValidateReportingPeriodHandler(FinauraDbContext dbContext, I
 
         var issues = validationRule.Validate(financialPositions);
 
-        var persistedIssues = CreateValidationIssues(
-            reportingImport.Id,
-            issues);
+        var persistedIssues = CreateValidationIssues(reportingImport.Id, issues);
 
         dbContext.ReportingImportValidationIssues.AddRange(persistedIssues);
 
@@ -51,9 +59,14 @@ public sealed class ValidateReportingPeriodHandler(FinauraDbContext dbContext, I
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return new ValidateReportingPeriodResult(
+        ValidateReportingPeriodLogs.ValidationCompleted(
+            logger,
+            reportingPeriod.Id.Value,
+            reportingImport.Version,
             reportingPeriod.Status,
-            issues);
+            issues.Count);
+
+        return new ValidateReportingPeriodResult(reportingPeriod.Status, issues);
     }
 
     private static ReportingImportValidationIssue[] CreateValidationIssues(

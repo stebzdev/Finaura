@@ -26,15 +26,22 @@ var seq = builder.AddSeq("seq")
     .WithLifetime(ContainerLifetime.Persistent)
     .WithEnvironment("ACCEPT_EULA", "Y");
 
+var mailpit = builder.AddMailPit("mailpit");
+var smtpEndpoint = mailpit.GetEndpoint("smtp");
+
 var api = builder.AddProject<Finaura_Api>("api")
     .WithReference(finauraDb)
     .WithReference(keyclock)
     .WithReference(redis)
     .WithReference(seq)
+    .WithEnvironment("Smtp__Host", smtpEndpoint.Property(EndpointProperty.Host))
+    .WithEnvironment("Smtp__Port", smtpEndpoint.Property(EndpointProperty.Port))
+    .WithEnvironment("Smtp__Security", "None")
     .WaitFor(finauraDb)
     .WaitFor(keyclock)
     .WaitFor(redis)
-    .WaitFor(seq);
+    .WaitFor(seq)
+    .WaitFor(mailpit);
 
 if (builder.Environment.IsDevelopment())
 {

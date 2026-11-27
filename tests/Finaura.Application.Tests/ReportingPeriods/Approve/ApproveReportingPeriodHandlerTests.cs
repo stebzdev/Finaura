@@ -1,8 +1,10 @@
 ﻿using Finaura.Application.ReportingPeriods.Approve;
+using Finaura.Application.ReportingPeriods.Validate;
 using Finaura.Application.Tests.Setup;
 using Finaura.Domain.ReportingEntities;
 using Finaura.Domain.ReportingPeriods;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Finaura.Application.Tests.ReportingPeriods.Approve;
 
@@ -14,7 +16,7 @@ public sealed class ApproveReportingPeriodHandlerTests(PostgreSqlFixture fixture
     {
         var reportingPeriod = await CreateValidatedReportingPeriodAsync();
 
-        var handler = new ApproveReportingPeriodHandler(DbContext);
+        var handler = new ApproveReportingPeriodHandler(DbContext, NullLogger<ApproveReportingPeriodHandler>.Instance);
 
         var command = new ApproveReportingPeriodCommand(reportingPeriod.Id);
 
@@ -34,7 +36,7 @@ public sealed class ApproveReportingPeriodHandlerTests(PostgreSqlFixture fixture
     [Fact]
     public async Task Handle_WhenReportingPeriodDoesNotExist_ShouldReturnNotFound()
     {
-        var handler = new ApproveReportingPeriodHandler(DbContext);
+        var handler = new ApproveReportingPeriodHandler(DbContext, NullLogger<ApproveReportingPeriodHandler>.Instance);
 
         var command = new ApproveReportingPeriodCommand(ReportingPeriodId.New());
 
@@ -55,7 +57,7 @@ public sealed class ApproveReportingPeriodHandlerTests(PostgreSqlFixture fixture
 
         DbContext.ChangeTracker.Clear();
 
-        var handler = new ApproveReportingPeriodHandler(DbContext);
+        var handler = new ApproveReportingPeriodHandler(DbContext, NullLogger<ApproveReportingPeriodHandler>.Instance);
 
         var command = new ApproveReportingPeriodCommand(reportingPeriod.Id);
 

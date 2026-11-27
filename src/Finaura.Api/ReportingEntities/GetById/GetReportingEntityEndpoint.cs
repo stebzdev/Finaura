@@ -8,12 +8,8 @@ internal static class GetReportingEntityEndpoint
 {
     public static void MapGetReportingEntity(this IEndpointRouteBuilder app)
     {
-        app.MapGet(
-            "/api/reporting-entities/{id:guid}",
-            async (
-                Guid id,
-                GetReportingEntityHandler handler,
-                CancellationToken cancellationToken) =>
+        app.MapGet("/{id:guid}",
+            async (Guid id, GetReportingEntityHandler handler, CancellationToken cancellationToken) =>
             {
                 var query = new GetReportingEntityQuery(new ReportingEntityId(id));
 
@@ -31,8 +27,6 @@ internal static class GetReportingEntityEndpoint
 
                 return Results.Ok(response);
             })
-            .WithName("GetReportingEntity")
-            .WithTags("ReportingEntities")
-            .RequireAuthorization();
+            .WithName("GetReportingEntity");
     }
 }

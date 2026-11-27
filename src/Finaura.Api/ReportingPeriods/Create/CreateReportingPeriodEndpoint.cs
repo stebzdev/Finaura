@@ -10,7 +10,7 @@ internal static class CreateReportingPeriodEndpoint
 {
     public static void MapCreateReportingPeriod(this IEndpointRouteBuilder app)
     {
-        app.MapPost("api/reporting-periods", async (CreateReportingPeriodRequest request, CreateReportingPeriodHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("", async (CreateReportingPeriodRequest request, CreateReportingPeriodHandler handler, CancellationToken cancellationToken) =>
         {
             var command = new CreateReportingPeriodCommand(
                 new ReportingEntityId(request.ReportingEntityId),
@@ -28,7 +28,6 @@ internal static class CreateReportingPeriodEndpoint
             return Results.Created($"api/reporting-periods/{response.Id}", response);
         })
         .WithName("CreateReportingPeriod")
-        .WithTags("ReportingPeriods")
         .RequireAuthorization(AuthorizationPolicies.CanCreateReportingPeriod);
     }
 }

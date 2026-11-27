@@ -83,4 +83,14 @@ public sealed class ReportingPeriod
 
         Status = ReportingStatus.Approved;
     }
+
+    public void Submit()
+    {
+        if (Status != ReportingStatus.Approved)
+        {
+            throw new InvalidOperationException($"A reporting period in status '{Status}' cannot be submitted.");
+        }
+
+        Status = ReportingStatus.Submitted;
+    }
 }

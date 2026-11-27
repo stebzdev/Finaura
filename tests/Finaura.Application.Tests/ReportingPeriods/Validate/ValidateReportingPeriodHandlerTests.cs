@@ -1,4 +1,5 @@
 ﻿using Finaura.Application.ReportingImports.Validation;
+using Finaura.Application.ReportingPeriods.Submit;
 using Finaura.Application.ReportingPeriods.Validate;
 using Finaura.Application.Tests.Setup;
 using Finaura.Domain.FinancialPositions;
@@ -7,6 +8,7 @@ using Finaura.Domain.ReportingImports;
 using Finaura.Domain.ReportingPeriods;
 using Finaura.Domain.Validation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Finaura.Application.Tests.ReportingPeriods.Validate;
@@ -25,7 +27,7 @@ public sealed class ValidateReportingPeriodHandlerTests(PostgreSqlFixture fixtur
             .Validate(Arg.Any<IReadOnlyCollection<FinancialPosition>>())
             .Returns([]);
 
-        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule);
+        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule, NullLogger<ValidateReportingPeriodHandler>.Instance);
 
         var command = new ValidateReportingPeriodCommand(reportingPeriod.Id);
 
@@ -65,7 +67,7 @@ public sealed class ValidateReportingPeriodHandlerTests(PostgreSqlFixture fixtur
             .Validate(Arg.Any<IReadOnlyCollection<FinancialPosition>>())
             .Returns([validationIssue]);
 
-        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule);
+        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule, NullLogger<ValidateReportingPeriodHandler>.Instance);
 
         var command = new ValidateReportingPeriodCommand(reportingPeriod.Id);
 
@@ -109,7 +111,7 @@ public sealed class ValidateReportingPeriodHandlerTests(PostgreSqlFixture fixtur
             .Validate(Arg.Any<IReadOnlyCollection<FinancialPosition>>())
             .Returns([validationIssue]);
 
-        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule);
+        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule, NullLogger<ValidateReportingPeriodHandler>.Instance);
 
         var command = new ValidateReportingPeriodCommand(reportingPeriod.Id);
 
@@ -133,7 +135,7 @@ public sealed class ValidateReportingPeriodHandlerTests(PostgreSqlFixture fixtur
     {
         var validationRule = Substitute.For<IReportingValidationRule>();
 
-        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule);
+        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule, NullLogger<ValidateReportingPeriodHandler>.Instance);
 
         var command = new ValidateReportingPeriodCommand(ReportingPeriodId.New());
 
@@ -159,7 +161,7 @@ public sealed class ValidateReportingPeriodHandlerTests(PostgreSqlFixture fixtur
 
         var validationRule = Substitute.For<IReportingValidationRule>();
 
-        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule);
+        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule, NullLogger<ValidateReportingPeriodHandler>.Instance);
 
         var command = new ValidateReportingPeriodCommand(reportingPeriod.Id);
 
@@ -218,7 +220,7 @@ public sealed class ValidateReportingPeriodHandlerTests(PostgreSqlFixture fixtur
             .Validate(Arg.Any<IReadOnlyCollection<FinancialPosition>>())
             .Returns([]);
 
-        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule);
+        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule, NullLogger<ValidateReportingPeriodHandler>.Instance);
 
         var command = new ValidateReportingPeriodCommand(reportingPeriod.Id);
 
@@ -263,7 +265,7 @@ public sealed class ValidateReportingPeriodHandlerTests(PostgreSqlFixture fixtur
             .Validate(Arg.Any<IReadOnlyCollection<FinancialPosition>>())
             .Returns([firstIssue, secondIssue]);
 
-        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule);
+        var handler = new ValidateReportingPeriodHandler(DbContext, validationRule, NullLogger<ValidateReportingPeriodHandler>.Instance);
 
         var command = new ValidateReportingPeriodCommand(reportingPeriod.Id);
 

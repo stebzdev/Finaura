@@ -1,6 +1,4 @@
-﻿using Finaura.Domain.ReportingEntities;
-using Finaura.Domain.ReportingPeriods;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 
 namespace Finaura.Application.ReportingPeriods.Create;
 

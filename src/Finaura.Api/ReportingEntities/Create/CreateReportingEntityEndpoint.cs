@@ -9,7 +9,7 @@ internal static class CreateReportingEntityEndpoint
 {
     public static void MapCreateReportingEntity(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/reporting-entities", async ( CreateReportingEntityRequest request, CreateReportingEntityHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("", async ( CreateReportingEntityRequest request, CreateReportingEntityHandler handler, CancellationToken cancellationToken) =>
         {
             var command = new CreateReportingEntityCommand(request.Name, new ReportingEntityCode(request.Code));
 
@@ -25,7 +25,6 @@ internal static class CreateReportingEntityEndpoint
             return Results.Created($"/api/reporting-entities/{response.Id}", response);
         })
         .WithName("CreateReportingEntity")
-        .WithTags("ReportingEntities")
         .RequireAuthorization(AuthorizationPolicies.CanManageReportingEntities);
     }
 }

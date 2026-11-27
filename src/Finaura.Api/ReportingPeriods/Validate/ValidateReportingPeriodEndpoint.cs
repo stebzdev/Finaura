@@ -9,9 +9,8 @@ internal static class ValidateReportingPeriodEndpoint
     public static RouteHandlerBuilder MapValidateReportingPeriod(this IEndpointRouteBuilder endpoints)
     {
         return endpoints
-            .MapPost("/api/reporting-periods/{reportingPeriodId:guid}/validate", HandleAsync)
+            .MapPost("/{reportingPeriodId:guid}/validate", HandleAsync)
             .RequireAuthorization(policy => policy.RequireRole("User", "Admin"))
-            .WithName("ValidateReportingPeriod")
             .Produces<ValidateReportingPeriodResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

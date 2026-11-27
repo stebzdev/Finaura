@@ -11,7 +11,7 @@ internal static class RegisterReportingImportEndpoint
 
     public static void MapRegisterReportingImport(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/reporting-periods/{reportingPeriodId:guid}/imports", async (
+        app.MapPost("", async (
             Guid reportingPeriodId,
             IFormFile file,
             RegisterReportingImportHandler handler,
@@ -54,8 +54,6 @@ internal static class RegisterReportingImportEndpoint
                 $"/api/reporting-periods/{reportingPeriodId}/imports/{response.Id}",
                 response);
         })
-        .WithName("RegisterReportingImport")
-        .WithTags("ReportingImports")
         .DisableAntiforgery()
         .RequireAuthorization(AuthorizationPolicies.CanRegisterReportingImports);
     }
