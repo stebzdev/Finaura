@@ -1,7 +1,5 @@
 ﻿using System.Globalization;
 using DotNet.Testcontainers.Containers;
-using Finaura.Api.Tests.ReportingImports.Register;
-using Finaura.Application.ReportingImports.Parsing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -51,9 +49,6 @@ public sealed class FinauraApiFactory(PostgreSqlFixture postgresFixture, IContai
 
             services.RemoveAll<IDistributedCache>();
             services.AddDistributedMemoryCache();
-
-            services.RemoveAll<IReportingImportParser>();
-            services.AddScoped<IReportingImportParser>(_ => new FakeReportingImportParser());
         });
 
     }

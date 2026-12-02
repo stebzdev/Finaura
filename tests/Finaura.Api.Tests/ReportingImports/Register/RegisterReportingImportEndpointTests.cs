@@ -7,6 +7,7 @@ using Finaura.Api.ReportingEntities.Create;
 using Finaura.Api.ReportingImports.Register;
 using Finaura.Api.ReportingPeriods.Create;
 using Finaura.Api.Tests.Setup;
+using Finaura.Api.Tests.Setup.Factories;
 
 namespace Finaura.Api.Tests.ReportingImports.Register;
 
@@ -18,7 +19,7 @@ public sealed class RegisterReportingImportEndpointTests(ApiFixture fixture) : A
     {
         var reportingPeriodId = await CreateReportingPeriodAsync();
 
-        using var content = CreateMultipartContent("positions.xlsx", [1, 2, 3]);
+        using var content = CreateMultipartContent("positions.xlsx", ReportingImportWorkbookFactory.Create());
 
         using var request = new HttpRequestMessage(
                 HttpMethod.Post,
@@ -100,7 +101,7 @@ public sealed class RegisterReportingImportEndpointTests(ApiFixture fixture) : A
     [Fact]
     public async Task RegisterImport_WithNonExistingReportingPeriod_ShouldReturnNotFound()
     {
-        using var content = CreateMultipartContent("positions.xlsx", [1, 2, 3]);
+        using var content = CreateMultipartContent("positions.xlsx", ReportingImportWorkbookFactory.Create());
 
         using var request = new HttpRequestMessage(
                 HttpMethod.Post,
@@ -119,7 +120,7 @@ public sealed class RegisterReportingImportEndpointTests(ApiFixture fixture) : A
     {
         var reportingPeriodId = await CreateReportingPeriodAsync();
 
-        using var content = CreateMultipartContent("positions.xlsx", [1, 2, 3]);
+        using var content = CreateMultipartContent("positions.xlsx", ReportingImportWorkbookFactory.Create());
 
         using var request = new HttpRequestMessage(
                 HttpMethod.Post,
@@ -138,7 +139,7 @@ public sealed class RegisterReportingImportEndpointTests(ApiFixture fixture) : A
     {
         var reportingPeriodId = await CreateReportingPeriodAsync();
 
-        using var content = CreateMultipartContent("positions.xlsx", [1, 2, 3]);
+        using var content = CreateMultipartContent("positions.xlsx", ReportingImportWorkbookFactory.Create());
 
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
