@@ -141,8 +141,26 @@ The application currently includes:
 -   Seq integration for structured logs and distributed traces
 
 All endpoints and workflow transitions in the original implementation scope
-are complete and covered by automated tests. The final manual walkthrough
-through Docker Compose and Scalar remains a separate verification activity.
+are complete and covered by automated tests.
+
+## API endpoints
+
+All endpoints in the original reporting workflow are implemented.
+
+| Method | Route | Authorization |
+| --- | --- | --- |
+| POST | `/api/reporting-entities` | Admin |
+| GET | `/api/reporting-entities/{id}` | Authenticated |
+| POST | `/api/reporting-periods` | User, Admin |
+| GET | `/api/reporting-periods/{reportingPeriodId}` | Authenticated |
+| POST | `/api/reporting-periods/{reportingPeriodId}/imports` | User, Admin |
+| POST | `/api/reporting-periods/{reportingPeriodId}/validate` | User, Admin |
+| POST | `/api/reporting-periods/{reportingPeriodId}/approve` | Reviewer, Admin |
+| POST | `/api/reporting-periods/{reportingPeriodId}/submit` | Reviewer, Admin |
+
+Import history, import detail and original-file download endpoints are outside
+the completed scope. The API uses consistent Problem Details responses for
+application and domain errors.
 
 ## Core workflow
 
@@ -1453,30 +1471,11 @@ Static analysis, compiler diagnostics, automated tests, architecture
 tests and coverage provide complementary feedback on different aspects
 of code quality.
 
-## API endpoints
-
-All endpoints in the original reporting workflow are implemented.
-
-| Method | Route | Authorization |
-| --- | --- | --- |
-| POST | `/api/reporting-entities` | Admin |
-| GET | `/api/reporting-entities/{id}` | Authenticated |
-| POST | `/api/reporting-periods` | User, Admin |
-| GET | `/api/reporting-periods/{reportingPeriodId}` | Authenticated |
-| POST | `/api/reporting-periods/{reportingPeriodId}/imports` | User, Admin |
-| POST | `/api/reporting-periods/{reportingPeriodId}/validate` | User, Admin |
-| POST | `/api/reporting-periods/{reportingPeriodId}/approve` | Reviewer, Admin |
-| POST | `/api/reporting-periods/{reportingPeriodId}/submit` | Reviewer, Admin |
-
-Import history, import detail and original-file download endpoints are outside
-the completed scope. The API uses consistent Problem Details responses for
-application and domain errors.
-
 ## Roadmap
 
 The original implementation roadmap is complete. Optional extensions and
 architectural improvements are listed separately from these completed
-milestones. The final manual walkthrough is tracked as a verification activity.
+milestones.
 
 ### Phase 1 --- Project foundation
 
@@ -1583,7 +1582,6 @@ milestones. The final manual walkthrough is tracked as a verification activity.
 -   [x] Integrate SonarQube analysis into CI
 -   [x] Enforce the SonarQube Quality Gate in CI
 -   [x] Complete end-to-end workflow tests for valid and corrected imports
--   [ ] Perform the final manual workflow walkthrough with Docker Compose and Scalar
 
 ## Project status
 
@@ -1604,9 +1602,7 @@ Mailpit available for inspecting development emails. Container images are
 published through the existing GitHub Actions and SonarQube Quality Gate
 pipeline.
 
-The final manual walkthrough of the full workflow through Docker Compose and
-Scalar is still pending. Future enhancements are independent of the completed
-implementation scope.
+Future enhancements are independent of the completed implementation scope.
 
 ## Possible future evolutions
 
