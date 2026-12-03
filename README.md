@@ -41,8 +41,10 @@ architectural patterns only when they provide a concrete benefit.
 
 ## Current status
 
-The project foundation, reporting import workflow, validation workflow and
-approval workflow are currently implemented.
+The complete reporting workflow is implemented, from reporting entity and
+period creation through Excel import, validation, approval, submission and
+email notification. The automated test suite, including both end-to-end
+workflow scenarios, passes.
 
 The application currently includes:
 
@@ -74,14 +76,23 @@ The application currently includes:
 -   PostgreSQL persistence with Entity Framework Core
 -   Database migrations
 -   Reporting entity creation and retrieval
--   Reporting period creation
+-   Reporting period creation and retrieval, including the current import
+    and its validation issues
 -   Reporting period validation through
     `POST /api/reporting-periods/{reportingPeriodId}/validate`
 -   Persisted validation issues associated with the validated import version
 -   Reporting period approval through
     `POST /api/reporting-periods/{reportingPeriodId}/approve`
+-   Reporting period submission through
+    `POST /api/reporting-periods/{reportingPeriodId}/submit`
 -   Workflow transitions through `Draft`, `Imported`, `ValidationFailed`,
-    `Validated` and `Approved`
+    `Validated`, `Approved` and `Submitted`
+-   Best-effort SMTP submission notifications with MailKit
+-   Mailpit for local email inspection in Aspire and Docker Compose
+-   Configuration-driven SMTP settings and startup options validation
+-   API route groups organized by feature using `MapGroup`
+-   End-to-end API workflow tests with real Excel parsing, PostgreSQL and
+    Mailpit
 -   Duplicate reporting entity and reporting period protection
 -   Consistent application errors using a Result pattern
 -   Problem Details HTTP error responses
@@ -99,7 +110,7 @@ The application currently includes:
 -   Keyed dependency injection for composing leaf validation rules without
     coupling consumers to individual rule implementations
 -   Local development orchestration with .NET Aspire
--   PostgreSQL, Redis and Keycloak resources managed through Aspire
+-   PostgreSQL, Redis, Keycloak and Mailpit resources managed through Aspire
 -   Automated Entity Framework Core database migrations
 -   OpenAPI documentation
 -   Scalar API documentation
@@ -120,7 +131,7 @@ The application currently includes:
 -   SonarQube Cloud analysis integrated into the CI pipeline
 -   SonarQube Quality Gate enforcement in CI
 -   Docker Compose environment with PostgreSQL, Redis, Keycloak, database
-    migrations and the Finaura API
+    migrations, Mailpit and the Finaura API
 -   Dedicated container images for the API, database migrations and Keycloak
 -   Automated container image publication to GitHub Container Registry
 -   Custom Keycloak image with automatic realm bootstrap
@@ -129,15 +140,32 @@ The application currently includes:
 -   ASP.NET Core, `HttpClient` and Entity Framework Core tracing
 -   Seq integration for structured logs and distributed traces
 
-The import, validation and approval flows are implemented and covered by
-automated tests. The main remaining workflow capability is submission, together
-with a lightweight email notification and the final end-to-end workflow tests.
+All endpoints and workflow transitions in the original implementation scope
+are complete and covered by automated tests.
+
+## API endpoints
+
+All endpoints in the original reporting workflow are implemented.
+
+| Method | Route | Authorization |
+| --- | --- | --- |
+| POST | `/api/reporting-entities` | Admin |
+| GET | `/api/reporting-entities/{id}` | Authenticated |
+| POST | `/api/reporting-periods` | User, Admin |
+| GET | `/api/reporting-periods/{reportingPeriodId}` | Authenticated |
+| POST | `/api/reporting-periods/{reportingPeriodId}/imports` | User, Admin |
+| POST | `/api/reporting-periods/{reportingPeriodId}/validate` | User, Admin |
+| POST | `/api/reporting-periods/{reportingPeriodId}/approve` | Reviewer, Admin |
+| POST | `/api/reporting-periods/{reportingPeriodId}/submit` | Reviewer, Admin |
+
+Import history, import detail and original-file download endpoints are outside
+the completed scope. The API uses consistent Problem Details responses for
+application and domain errors.
 
 ## Core workflow
 
-The following workflow describes the target business process for
-Finaura. Some steps are already implemented, while the remaining
-capabilities will be introduced incrementally.
+The following workflow describes the implemented business process for
+Finaura.
 
 The Finaura workflow is based on a `ReportingPeriod`, which represents
 the reporting process for a specific reporting entity and reference
@@ -197,6 +225,20 @@ Business-invalid but structurally readable values are intentionally persisted.
 This keeps parsing separate from business validation and allows the validation
 workflow to report issues against the original Excel source row.
 
+#### Sample data
+
+A sample Excel file is available in the repository to demonstrate the expected
+file format and test the reporting data import functionality:
+
+-   [Reporting import sample](samples/reporting-import-sample.xlsx)
+
+The workbook is intended to contain valid synthetic financial positions that
+can be used to test the import and validation endpoints through the Scalar API
+interface and continue through the successful reporting workflow.
+
+To use the sample, create a reporting period and upload the workbook through
+`POST /api/reporting-periods/{reportingPeriodId}/imports`.
+
 ### 3. Validate the imported data
 
 The client starts the validation process:
@@ -206,7 +248,8 @@ POST /api/reporting-periods/{reportingPeriodId}/validate
 ```
 
 The system executes the configured validation rules against the
-financial positions stored in the database.
+financial positions associated with the current import. Validation issues are
+persisted against that import version and returned by the validation endpoint.
 
 If blocking errors are found, the reporting period moves to:
 
@@ -271,11 +314,9 @@ A validated reporting period can be approved:
 POST /api/reporting-periods/{reportingPeriodId}/approve
 ```
 
-Before approval, the system verifies that:
-
--   the reporting period is in the `Validated` state;
--   the validated state still refers to the current import version;
--   the user has permission to approve the report.
+Approval requires the `Validated` state and an authorized `Reviewer` or
+`Admin`. Since a corrected import resets the reporting period to `Imported`,
+a successful validation of the current import is required before approval.
 
 After approval, the reporting period moves to:
 
@@ -299,52 +340,52 @@ After submission, the reporting period moves to:
 Submitted
 ```
 
-A submitted reporting period is considered complete and cannot be
-modified.
+Submission requires the `Approved` state and an authorized `Reviewer` or
+`Admin`. Once the status has been persisted, the application attempts to send
+a notification email to a configured recipient using SMTP. Email delivery is
+best-effort: a failure or timeout is logged but does not invalidate the
+already committed submission.
+
+A submitted reporting period is considered complete and cannot be modified.
+
+### 7. Retrieve the reporting period
+
+An authenticated client can inspect the current workflow state at any time:
+
+``` http
+GET /api/reporting-periods/{reportingPeriodId}
+```
+
+The response contains the reporting period identifier, reporting entity
+identifier, reference year and month, status, and the current import (if any),
+including its identifier, version, original filename and validation issues.
+Historical imports and their validation issues remain stored but are not
+included in this response.
 
 ### Workflow overview
 
-``` text
-Create reporting period
-          |
-          v
-        Draft
-          |
-          | Upload Excel v1
-          v
-       Imported
-          |
-          | Validate
-          v
-   +------------------+
-   |                  |
-   v                  v
-ValidationFailed   Validated
-   |                  |
-   | Upload Excel v2  | Upload Excel v2
-   +------------------+
-          |
-          v
-       Imported
-          |
-          | Validate again
-          v
-       Validated
-          |
-          | Approve
-          v
-       Approved
-          |
-          | Submit
-          v
-       Submitted
+```mermaid
+flowchart TD
+    A[Create reporting period] --> B[Draft]
+    B -->|Upload Excel v1| C[Imported]
+    C --> D{Validate}
+    D -->|Blocking errors| E[ValidationFailed]
+    D -->|No blocking errors| F[Validated]
+    E -->|Upload corrected Excel| C
+    F -->|Upload replacement Excel| C
+    F -->|Approve| G[Approved]
+    G -->|Submit| H[Submitted]
+    H --> I[Best-effort email notification]
+    classDef success fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef failure fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+    class E failure
+    class F,G,H success
 ```
 
-The same `ReportingPeriod` identifier is used throughout the entire
-workflow.
-
-Each new Excel file creates a new import version within the same
-reporting period until the report is approved.
+The same `ReportingPeriod` identifier is used throughout the entire workflow.
+Each new Excel file creates a new import version within the same reporting
+period until the report is approved. The notification is an ancillary action
+after submission, not a workflow state or a prerequisite for submission.
 
 ## Reporting status
 
@@ -410,8 +451,11 @@ Finaura.Application/
 │
 ├── ReportingPeriods/
 │   ├── Create/
+│   ├── GetById/
 │   ├── Validate/
-│   └── Approve/
+│   ├── Approve/
+│   ├── Submit/
+│   └── Notifications/
 │
 └── ReportingImports/
     ├── Parsing/
@@ -478,7 +522,11 @@ The project also contains:
 -   Persisted validation issues associated with reporting import versions
 -   Composite-based validation rule orchestration
 -   Keyed dependency injection for composing validation rules
--   Reporting period validation and approval use cases
+-   Reporting period validation, approval, submission and retrieval use cases
+-   `IReportingSubmissionNotifier` as an abstraction for submission
+    notifications
+-   Structured, feature-specific logging with source-generated `LoggerMessage`
+    methods
 
 Entity Framework Core is used directly inside application handlers.
 
@@ -535,14 +583,13 @@ It currently provides:
 -   Redis as the distributed cache implementation used by HybridCache
 -   Filesystem-backed storage for original reporting import files
 -   ClosedXML-based parsing for imported Excel workbooks
-
-The submission workflow is planned to add a small SMTP-based notification
-implementation in Infrastructure using MailKit behind an Application-layer
-abstraction.
+-   SMTP submission notifications using MailKit behind the Application-layer
+    `IReportingSubmissionNotifier` abstraction
 
 The reporting import storage and parsing abstractions are defined in
 `Finaura.Application`, while the filesystem-specific storage implementation
-and the ClosedXML-specific parser live in `Finaura.Infrastructure`.
+and the ClosedXML-specific parser live in `Finaura.Infrastructure`. The same
+dependency direction applies to the MailKit submission notifier.
 
 The Excel parser dynamically maps required worksheet headers, reads financial
 position rows without depending on a fixed physical column order and
@@ -553,6 +600,25 @@ Database persistence is intentionally not implemented in this project.
 Entity Framework Core and `FinauraDbContext` belong to
 `Finaura.Application`, where they can be used directly by application
 handlers.
+
+### Submission notifications
+
+`MailKitReportingSubmissionNotifier` sends a plain-text email containing the
+submitted reporting period identifier. SMTP settings and the fixed recipient
+are supplied through configuration and bound to `SmtpOptions` and
+`SubmissionNotificationOptions`, with validation at application startup.
+Credentials are optional for local Mailpit usage and can be supplied through
+external configuration or secrets for authenticated SMTP servers.
+
+The submission handler persists the new status before invoking the notifier.
+The notifier uses a bounded timeout for SMTP operations. Notification failures
+are logged as warnings and do not roll back or change the successful business
+operation. No background worker, durable notification queue or automatic retry
+is implemented in the current version.
+
+Mailpit captures development and test emails without delivering them to real
+recipients. The same notifier implementation is used in Aspire, Docker
+Compose and API integration tests; only its configuration changes.
 
 ### Finaura.Api
 
@@ -574,6 +640,13 @@ It includes:
 API endpoints remain thin and delegate business operations to handlers
 in the Application layer.
 
+Endpoint registration is organized by feature using ASP.NET Core `MapGroup`.
+Reporting entities, reporting periods and reporting imports have dedicated
+route groups with common prefixes, OpenAPI tags and authentication requirements.
+Individual endpoints retain their use-case-specific authorization policies.
+`Program.cs` delegates endpoint registration to a single `MapEndpoints()`
+extension method.
+
 External request and response models use transport-friendly primitive
 types, while API endpoints map them to the corresponding domain and
 application types.
@@ -591,9 +664,7 @@ It currently coordinates:
 -   Redis
 -   Keycloak
 -   Seq
--   NuGet Central Package Management
--   Shared MSBuild configuration
--   EditorConfig
+-   Mailpit through the Aspire Community Toolkit
 -   Entity Framework Core database migrations
 
 Aspire manages service discovery, connection strings and startup
@@ -718,8 +789,10 @@ can be preserved across cache serialization boundaries.
 Cache entries are considered disposable and can always be rebuilt from
 PostgreSQL.
 
-Future update operations will invalidate affected cache entries
-explicitly rather than relying only on expiration.
+The reporting-period retrieval query intentionally bypasses the cache because
+its status, current import and validation issues change during the workflow.
+Future update operations on cached reporting entities would explicitly
+invalidate affected cache entries.
 
 ## Local development with .NET Aspire
 
@@ -741,6 +814,8 @@ Finaura API
     +---- Keycloak
     |
     +---- Seq
+    |
+    +---- Mailpit (SMTP / Web UI)
     |
     +---- EF Core migrations
 ```
@@ -766,6 +841,12 @@ endpoint conflicts and inconsistent HTTP/HTTPS behaviour.
 
 Database migrations run as part of the Aspire startup orchestration and
 complete before the API begins handling requests.
+
+Mailpit is registered using `CommunityToolkit.Aspire.Hosting.MailPit`.
+Aspire supplies the SMTP host and dynamically allocated port to the API
+through environment variables. The Mailpit web interface is available from
+the Aspire dashboard, and development email delivery does not require SMTP
+credentials or TLS.
 
 ### Aspire dashboard
 
@@ -794,8 +875,12 @@ PostgreSQL
               |
               +---- Keycloak
               |
+              +---- Mailpit (SMTP)
+              |
               +---- Reporting import volume
 ```
+
+Seq is also defined in the Compose environment.
 
 Database migrations run in a dedicated one-shot container. The API starts
 only after the migration container completes successfully.
@@ -805,6 +890,17 @@ container. Docker Compose mounts that path to a named volume, so uploaded
 files survive API container recreation. The storage path is supplied through
 environment configuration and overrides the relative local development
 default.
+
+Mailpit runs as a dedicated service using `axllent/mailpit:v1.31.5`. The API
+connects to `mailpit:1025` on the internal Compose network and waits for
+Mailpit's readiness health check. The web interface is exposed only on
+`http://localhost:8025`; the SMTP port is not published to the host. No
+persistent Mailpit volume is required for the development environment.
+
+SMTP host, port, security mode, sender, timeout and notification recipient
+are supplied through environment variables. The local configuration is
+unauthenticated and does not use TLS; a real deployment would require
+appropriate SMTP security and secret management.
 
 Keycloak is packaged in a Finaura-specific image that extends the official
 Keycloak image. The realm bootstrap configuration is included in the image
@@ -886,11 +982,15 @@ For the containerized environment, the Keycloak realm configuration is
 packaged as bootstrap data in the custom Keycloak image. Generated private
 keys and provider secrets are not committed to the repository.
 
-Authorization policies are applied directly to API endpoints.
+Authentication is required at the route-group level, with authorization
+policies applied to individual operations:
 
-For example, reporting entity creation is restricted to administrators,
-while reporting entity retrieval requires an authenticated user without
-requiring a specific role.
+| Operation | Authorized users |
+| --- | --- |
+| Create reporting entity | Admin |
+| Retrieve reporting entity or reporting period | Any authenticated user |
+| Create reporting period, upload import, validate | User, Admin |
+| Approve and submit reporting period | Reviewer, Admin |
 
 This separates authentication concerns from application authorization
 rules and keeps identity management outside the core application.
@@ -923,7 +1023,10 @@ logger.LogWarning(
 ```
 
 The rendered message remains human-readable while `Code` is also exported as a
-structured property.
+structured property. Feature-specific log classes use source-generated
+`LoggerMessage` methods. Validation completion, approval, submission and
+notification failures are logged with relevant reporting identifiers. A failed
+notification is distinct from a failed business operation.
 
 Distributed traces correlate incoming HTTP requests with downstream operations,
 including database commands executed by Entity Framework Core against
@@ -1009,9 +1112,12 @@ Finaura currently uses:
 -   Entity Framework Core
 -   PostgreSQL
 -   ClosedXML
+-   MailKit
+-   Mailpit
 -   HybridCache
 -   Redis
 -   .NET Aspire
+-   Aspire Community Toolkit (Mailpit hosting integration)
 -   Keycloak
 -   OAuth 2.0 and OpenID Connect
 -   JWT Bearer authentication
@@ -1037,18 +1143,13 @@ Finaura currently uses:
 -   Shared MSBuild configuration
 -   EditorConfig
 
-MailKit is planned for the submission notification integration. It will remain
-confined to Infrastructure behind an Application-layer notification
-abstraction.
-
-The remaining development scope is intentionally focused on completing the
-current reporting workflow. Additional technologies or infrastructure
-capabilities are deferred unless they become necessary to implement that
-workflow correctly.
+The implemented baseline targets .NET 10. Additional technologies and
+architectural extensions are documented separately under
+[Possible future evolutions](#possible-future-evolutions).
 
 ## Validation rules
 
-The first business validation rules are implemented and exercised through a
+The business validation rules are implemented and exercised through a
 common rule abstraction.
 
 The current rules include:
@@ -1130,7 +1231,10 @@ Entity Framework Core is not mocked.
 These tests cover application handlers, database mappings, persistence
 rules, cache-aside behaviour, reporting import compensation when file or
 database operations fail, import parsing integration, financial position
-persistence and business validation rules.
+persistence, business validation rules, approval, submission and reporting
+period retrieval. Submission tests use NSubstitute to verify notification
+invocation and confirm that the submitted state survives a notification
+failure or cancellation.
 
 Validation rules have focused test classes that verify both valid and invalid
 cases, including duplicate detection, supported values, warnings and
@@ -1193,11 +1297,98 @@ Authentication is replaced by a dedicated test authentication scheme,
 allowing authorization behaviour to be tested independently from
 Keycloak.
 
-PostgreSQL still runs as a real Testcontainers database.
+PostgreSQL and Mailpit run as real Testcontainers services. The API tests use
+the actual ClosedXML parser and MailKit notifier rather than replacing these
+services with fakes. A shared `ReportingImportWorkbookFactory` in
+`Setup/Factories` generates valid Excel workbooks for import and workflow
+tests. Mailpit is queried through its HTTP API to verify the number of
+messages, sender, recipient, subject and body. SMTP authentication and TLS
+are not exercised by this local Mailpit configuration.
 
 Redis is replaced by an in-memory distributed cache for API integration
 tests, keeping the tests focused on Finaura's HTTP behaviour without
 requiring an additional external cache container.
+
+### End-to-end workflow tests
+
+Two end-to-end API workflow tests in `Finaura.Api.Tests/Workflows` exercise the
+complete business process. `ReportingWorkflowClient` encapsulates the HTTP
+calls, while `ReportingWorkflowTests` expresses the business scenarios and
+assertions. All business state is created and modified through the API, rather
+than seeded directly through the database context.
+
+The tests reuse the ASP.NET Core test host, real PostgreSQL and Mailpit
+containers, real ClosedXML parsing and MailKit SMTP delivery. Respawn provides
+database isolation, and the mailbox is cleared before each workflow. Test
+authentication and an in-memory distributed cache are used in place of Keycloak
+and Redis. These are end-to-end tests of the API workflow, not tests of a fully
+deployed production stack or browser UI.
+
+#### Successful reporting workflow
+
+`Workflow_WhenImportIsValid_ShouldCompleteSuccessfully`
+
+A valid Excel import (version 1, currency EUR) proceeds through validation,
+approval and submission. The final GET confirms the submitted state and the
+current import, and Mailpit confirms receipt of the notification.
+
+```mermaid
+flowchart TD
+    A[Create reporting entity and period] --> B[Draft]
+    B --> C[Upload Excel v1 - EUR]
+    C --> D[Imported]
+    D --> E[Validate]
+    E --> F[Validated - no issues]
+    F --> G[Approve]
+    G --> H[Approved]
+    H --> I[Submit]
+    I --> J[Submitted]
+    J --> K[GET reporting period - version 1]
+    K --> L[Verify one email in Mailpit]
+    classDef success fill:#dcfce7,stroke:#15803d,color:#14532d
+    class F,H,J,K,L success
+```
+
+#### Reporting workflow with corrected import
+
+`Workflow_WhenImportRequiresCorrection_ShouldCompleteSuccessfully`
+
+The first import contains the unsupported currency JPY. Parsing succeeds,
+but business validation fails and approval returns `409 Conflict`. Uploading
+version 2 with EUR resets the period to `Imported`, allowing validation and
+the remaining workflow to complete. The final GET confirms version 2 without
+historical validation issues, and Mailpit confirms receipt of the notification.
+
+```mermaid
+flowchart TD
+    A[Create reporting entity and period] --> B[Draft]
+    B --> C[Upload Excel v1 - JPY]
+    C --> D[Imported]
+    D --> E[Validate]
+    E --> F[ValidationFailed - unsupported currency]
+    F --> G[Attempt approval - 409 Conflict]
+    G --> H[Upload corrected Excel v2 - EUR]
+    H --> I[Imported]
+    I --> J[Validate again]
+    J --> K[Validated - no issues]
+    K --> L[Approve]
+    L --> M[Approved]
+    M --> N[Submit]
+    N --> O[Submitted]
+    O --> P[GET reporting period - version 2]
+    P --> Q[Verify one email in Mailpit]
+    classDef success fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef failure fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+    classDef correction fill:#fef3c7,stroke:#b45309,color:#78350f
+    class F,G failure
+    class H,I correction
+    class K,M,O,P,Q success
+```
+
+Both scenarios pass as part of the automated API test suite. Focused tests in
+the other test projects cover individual invariants, parsing errors,
+persistence, authorization and notification failure paths without repeating
+every case across the full workflow.
 
 ### Architecture tests
 
@@ -1280,43 +1471,11 @@ Static analysis, compiler diagnostics, automated tests, architecture
 tests and coverage provide complementary feedback on different aspects
 of code quality.
 
-## API endpoints
-
-### Implemented
-
-``` http
-POST /api/reporting-entities
-GET  /api/reporting-entities/{id}
-
-POST /api/reporting-periods
-POST /api/reporting-periods/{reportingPeriodId}/imports
-POST /api/reporting-periods/{reportingPeriodId}/validate
-POST /api/reporting-periods/{reportingPeriodId}/approve
-```
-
-### Planned
-
-``` http
-GET  /api/reporting-periods/{reportingPeriodId}
-POST /api/reporting-periods/{reportingPeriodId}/submit
-```
-
-The remaining endpoints are intentionally limited to those required to observe
-and complete the reporting workflow. Import history, import detail and original
-file download endpoints are deferred for now because they are not required to
-complete the core end-to-end process.
-
-The API uses consistent Problem Details responses for application and
-domain errors.
-
-Protected endpoints use authentication and policy-based authorization
-according to the requirements of each use case.
-
 ## Roadmap
 
-The roadmap is intentionally limited to the work required to complete the
-current end-to-end reporting workflow. Optional extensions and infrastructure
-enhancements are deferred until the core project is complete.
+The original implementation roadmap is complete. Optional extensions and
+architectural improvements are listed separately from these completed
+milestones.
 
 ### Phase 1 --- Project foundation
 
@@ -1340,7 +1499,7 @@ enhancements are deferred until the core project is complete.
 -   [x] Model `ReferencePeriod`
 -   [x] Add domain exceptions
 -   [x] Add domain unit tests
--   [ ] Complete the final `Approved` -> `Submitted` status transition
+-   [x] Complete the final `Approved` -> `Submitted` status transition
 
 ### Phase 3 --- Persistence
 
@@ -1370,7 +1529,8 @@ enhancements are deferred until the core project is complete.
 -   [x] Implement cache-aside reporting entity retrieval
 -   [x] Add API integration tests
 -   [x] Add authentication and authorization tests
--   [ ] Add reporting period retrieval endpoint
+-   [x] Add reporting period retrieval endpoint
+-   [x] Organize Minimal API endpoints using route groups
 
 ### Phase 5 --- Import and validation
 
@@ -1398,9 +1558,11 @@ enhancements are deferred until the core project is complete.
 ### Phase 6 --- Approval and submission
 
 -   [x] Implement report approval
--   [ ] Implement report submission
--   [ ] Add best-effort submission email notification with MailKit
--   [ ] Complete workflow authorization for submission
+-   [x] Implement report submission
+-   [x] Add best-effort submission email notification with MailKit
+-   [x] Complete workflow authorization for submission
+-   [x] Integrate Mailpit with Aspire and Docker Compose
+-   [x] Verify real SMTP delivery using Mailpit and Testcontainers
 
 ### Phase 7 --- Completion
 
@@ -1419,68 +1581,39 @@ enhancements are deferred until the core project is complete.
 -   [x] Add automated test coverage reporting
 -   [x] Integrate SonarQube analysis into CI
 -   [x] Enforce the SonarQube Quality Gate in CI
--   [ ] Complete end-to-end workflow tests
+-   [x] Complete end-to-end workflow tests for valid and corrected imports
 
 ## Project status
 
-Finaura is actively under development.
+The original functional and architectural scope of Finaura is complete.
+All planned API endpoints, reporting workflow transitions, Excel import and
+validation capabilities, reporting period retrieval and submission email
+notifications are implemented.
 
-The project foundation, core reporting entities, PostgreSQL persistence,
-authentication, authorization, distributed caching, observability and the
-versioned reporting import workflow are implemented and covered by an
-extensive automated test suite.
+The application demonstrates Clean Architecture combined with Vertical Slice
+Architecture, PostgreSQL persistence, versioned file imports, deterministic
+business validation, role-based authorization, caching, structured logging
+and observability. Submission notifications provide a concrete external
+integration through an Application-layer abstraction and MailKit.
 
-Original `.xlsx` files can be uploaded through the API, parsed with ClosedXML,
-stored through an infrastructure abstraction and persisted across Docker
-container recreation. Import registration coordinates PostgreSQL persistence
-with filesystem compensation to avoid leaving successfully stored files behind
-when the database operation fails.
+The automated test suite passes, including both end-to-end API workflow tests.
+The application can be orchestrated through Aspire or Docker Compose, with
+Mailpit available for inspecting development emails. Container images are
+published through the existing GitHub Actions and SonarQube Quality Gate
+pipeline.
 
-Successfully parsed Excel rows are transformed into `FinancialPosition`
-records and persisted as part of the import workflow. Source row numbers are
-preserved so validation issues can be traced back to the original workbook.
-Business-invalid but structurally readable values are intentionally stored
-rather than rejected during parsing.
+Future enhancements are independent of the completed implementation scope.
 
-Business validation is implemented end to end. Validation rules share the
-`IReportingValidationRule` abstraction and are composed through
-`ReportingValidationRuleComposite`. Validation issues are persisted against the
-current import, and the reporting period transitions to either
-`ValidationFailed` or `Validated` depending on whether blocking errors exist.
+## Possible future evolutions
 
-Corrected uploads create a new current import version while preserving previous
-imports, financial positions and validation issues as historical data. The new
-version returns the reporting period to `Imported` and must be validated again
-before approval.
-
-Approval is implemented for reporting periods in the `Validated` state, with
-authorization enforced at the API boundary. Invalid workflow transitions are
-protected both by the domain model and by application-level Result errors.
-
-Testing is deliberately broad and fine-grained. Dedicated Domain, Application,
-Infrastructure, API and Architecture test projects cover invariants,
-persistence, transactions and compensation, Excel parsing, validation,
-corrected imports, HTTP contracts, authentication and authorization,
-architectural boundaries and workflow transitions. NSubstitute is used for
-lightweight interface substitution where appropriate, while purpose-built
-fakes are retained when tests require richer stateful behaviour.
-
-The application can be orchestrated locally through either .NET Aspire or
-Docker Compose. Container images for the API, database migrations and
-Keycloak are built by CI and published to GitHub Container Registry after
-the test suite and SonarQube Quality Gate succeed.
-
-The main remaining workflow work is the reporting-period retrieval endpoint,
-the `Approved` -> `Submitted` transition and submit endpoint, a lightweight
-best-effort email notification using MailKit and the final end-to-end workflow
-tests.
-
-## Possible future evolution
+The following enhancements are planned as possible next steps beyond the
+completed .NET 10 baseline. They are not required to complete the original
+reporting workflow.
 
 ### Reliable submission notifications
 
-The initial submission notification is intentionally planned as a simple
-best-effort SMTP integration using MailKit. Submission remains the business
+The current submission notification is implemented as a simple best-effort
+SMTP integration using MailKit. Submission remains the business
 operation, while email delivery is treated as an ancillary notification.
 
 If stronger delivery guarantees become necessary, the notification flow could
@@ -1507,14 +1640,17 @@ Send email
 Mark outbox message as processed
 ```
 
-This design would decouple the reporting submission from SMTP availability,
-allow retries and prevent a temporary email failure from invalidating an
-already committed business transition.
+The reporting status and outbox record would be persisted in the same database
+transaction. A background worker would process pending records, retry transient
+failures and mark successful attempts as processed. This would make notification
+intent durable and remove the SMTP round trip from the submission request.
+Delivery would still require an explicit retry and duplicate-handling strategy:
+a worker may retry a message if SMTP accepts it before the processed marker
+is committed. The outbox alone does not guarantee exactly-once email delivery.
 
 The Outbox and background-processing approach is intentionally not part of the
-current completion scope because guaranteed asynchronous delivery is not
-required by the project today.
-
+completed baseline because durable asynchronous notification processing is
+not required by the current project.
 
 ### Union-based application results
 
@@ -1535,13 +1671,75 @@ Approved
 
 This would make the set of expected outcomes part of the handler contract,
 reduce reliance on a generic error container and allow consumers to handle
-individual cases through exhaustive pattern matching.
+individual cases through pattern matching, with exhaustiveness checks where
+supported by the selected union implementation.
 
 The current `Result<T>` implementation is intentionally retained for now
 because it is simple, consistent across the application and already integrated
 with the API Problem Details mapping. Moving to union-based results would be an
 architectural refinement rather than a requirement for completing the current
 reporting workflow.
+
+### Upgrade to .NET 11
+
+Upgrade the existing .NET 10 solution to .NET 11, aligning the target
+frameworks, compatible NuGet dependencies, Docker SDK and runtime images, and
+GitHub Actions build configuration. The complete automated test suite and
+static analysis checks would be rerun to verify compatibility and preserve the
+existing architectural and quality baseline.
+
+### AI-powered natural language search
+
+Introduce a reporting period search capability powered by a language model
+through `Microsoft.Extensions.AI` and the `IChatClient` abstraction. A possible
+new endpoint is:
+
+``` http
+POST /api/reporting-periods/search
+```
+
+Example request:
+
+``` json
+{
+  "query": "Find all reporting periods for Aurora Financial Group that failed validation in 2026"
+}
+```
+
+The model would interpret the user's intent and return structured search
+criteria rather than generate SQL. For example:
+
+``` json
+{
+  "reportingEntityName": "Aurora Financial Group",
+  "referenceYear": 2026,
+  "referenceMonth": null,
+  "status": "ValidationFailed"
+}
+```
+
+```mermaid
+flowchart TD
+    A[Natural language search] --> B[Microsoft.Extensions.AI - IChatClient]
+    B --> C[Structured search filters]
+    C --> D[Application - validate filters and enforce authorization]
+    D --> E[EF Core - parameterized LINQ query]
+    E --> F[PostgreSQL - matching reporting periods]
+    classDef ai fill:#e0e7ff,stroke:#4338ca,color:#312e81
+    class B,C ai
+```
+
+The application would validate the model output against an allowlist of
+supported filters, handle ambiguous or unsupported requests, enforce access
+rules and limit the number of results. Model output would be treated as
+untrusted input; the model would not have direct database access or the
+ability to execute arbitrary SQL. Search would remain read-only and would not
+alter reporting workflow states or deterministic validation rules.
+
+The initial implementation would use a single model call and structured
+output, without agents, RAG, embeddings or a vector database. Provider choice
+and configuration would remain separate from the core business model, and
+model responses could be substituted in automated tests.
 
 ## Disclaimer
 
