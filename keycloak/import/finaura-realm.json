@@ -453,8 +453,38 @@
     } ],
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
-    "realmRoles" : [ "Admin", "default-roles-finaura" ],
+    "realmRoles" : [ "User", "default-roles-finaura" ],
     "notBefore" : 0,
+    "groups" : [ ]
+  }, {
+    "username" : "finaura.admin",
+    "firstName" : "Admin",
+    "lastName" : "Test",
+    "email" : "admin@finaura.it",
+    "emailVerified" : true,
+    "enabled" : true,
+    "credentials" : [ {
+      "type" : "password",
+      "value" : "finaura.admin",
+      "temporary" : false
+    } ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "Admin", "default-roles-finaura" ],
+    "groups" : [ ]
+  }, {
+    "username" : "finaura.reviewer",
+    "firstName" : "Reviewer",
+    "lastName" : "Test",
+    "email" : "reviewer@finaura.it",
+    "emailVerified" : true,
+    "enabled" : true,
+    "credentials" : [ {
+      "type" : "password",
+      "value" : "finaura.reviewer",
+      "temporary" : false
+    } ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "Reviewer", "default-roles-finaura" ],
     "groups" : [ ]
   } ],
   "scopeMappings" : [ {
