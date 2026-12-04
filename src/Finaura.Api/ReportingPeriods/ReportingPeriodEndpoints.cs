@@ -16,7 +16,6 @@ internal static class ReportingPeriodEndpoints
             .RequireAuthorization();
 
         group.MapCreateReportingPeriod();
-        group.MapRegisterReportingImport();
         group.MapValidateReportingPeriod();
         group.MapApproveReportingPeriod();
         group.MapSubmitReportingPeriod();

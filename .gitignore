@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Application-generated reporting import files
+imports/
+
 # User-specific files
 *.rsuser
 *.suo

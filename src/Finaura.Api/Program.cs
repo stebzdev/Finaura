@@ -3,13 +3,6 @@ using Finaura.Api.Common.Authentication;
 using Finaura.Api.Common.Configuration;
 using Finaura.Api.Common.Exceptions;
 using Finaura.Api.Common.Extensions;
-using Finaura.Api.ReportingEntities.Create;
-using Finaura.Api.ReportingEntities.GetById;
-using Finaura.Api.ReportingImports.Register;
-using Finaura.Api.ReportingPeriods.Approve;
-using Finaura.Api.ReportingPeriods.Create;
-using Finaura.Api.ReportingPeriods.Submit;
-using Finaura.Api.ReportingPeriods.Validate;
 using Finaura.Application;
 using Finaura.Infrastructure;
 
