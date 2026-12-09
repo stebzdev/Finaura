@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - finaura-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -18,7 +18,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -33,12 +33,12 @@ services:
     ports:
       - "127.0.0.1:5341:80"
     volumes:
-      - starter-seq-data:/data
+      - finaura-seq-data:/data
 
   mailpit:
     image: axllent/mailpit:v1.31.5
     ports:
-     - "127.0.0.1:8025:8025"
+      - "127.0.0.1:8025:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 10s
@@ -52,7 +52,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - finaura-keycloak-data:/opt/keycloak/data
 
@@ -67,7 +67,7 @@ services:
   finaura-api:
     image: ghcr.io/stebzdev/finaura-api:latest
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
 
@@ -110,5 +110,5 @@ services:
 volumes:
   finaura-postgres-data:
   finaura-keycloak-data:
-  starter-seq-data:
+  finaura-seq-data:
   reporting-imports:
