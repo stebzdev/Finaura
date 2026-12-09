@@ -14,280 +14,8 @@ testing, security, caching, observability and maintainability.
 > All companies, financial data, business rules and workflows used in
 > this project are fictional.
 
-## Quick start with Docker Compose
-
-Finaura can be run as a standalone demo environment using Docker Compose
-and prebuilt container images published to GitHub Container Registry
-(GHCR).
-
-No repository clone, .NET SDK, Visual Studio or .NET Aspire installation
-is required.
-
-### Prerequisites
-
--   Docker with Docker Compose v2 support (for example, Docker Desktop)
--   Internet access to download the container images
--   The following two files from this repository:
-    -   [docker-compose.yml](docker-compose.yml)
-    -   [Reporting import sample](samples/reporting-import-sample.xlsx)
-
-Download both files into a local directory, for example `FinauraDemo`.
-Make sure that Docker is running and that the required host ports are
-available. Do not run the Aspire and Docker Compose environments at the
-same time, as their published ports may conflict.
-
-### 1. Start the application
-
-Open a terminal in the directory containing the downloaded files and run:
-
-``` bash
-docker compose pull
-docker compose up -d
-```
-
-Docker Compose creates the network and named volumes, starts the
-infrastructure services, initializes the Keycloak realm on first startup
-and applies the database migrations before starting the API.
-
-Check the status of the containers:
-
-``` bash
-docker compose ps -a
-```
-
-The `finaura-migrations` container is expected to exit with code `0`
-after successfully applying the migrations. Allow Keycloak to finish
-initializing before attempting to authenticate.
-
-### 2. Access the application
-
-| Service | URL |
-| --- | --- |
-| Scalar API documentation | [http://localhost:8081/scalar/v1](http://localhost:8081/scalar/v1) |
-| OpenAPI document | [http://localhost:8081/openapi/v1.json](http://localhost:8081/openapi/v1.json) |
-| Keycloak Admin Console | [http://localhost:8080/admin/](http://localhost:8080/admin/) |
-| Seq | [http://localhost:5341](http://localhost:5341) |
-| Mailpit | [http://localhost:8025](http://localhost:8025) |
-
-PostgreSQL and Redis are also accessible from the host at
-`localhost:5432` and `localhost:6379`, respectively.
-
-All published service ports are bound to the local loopback interface.
-
-### 3. Authenticate through Scalar
-
-Open Scalar and select the OpenID Connect authentication option.
-Use `finaura-api` as the client ID, if requested, and authenticate
-through the Keycloak login page in the `finaura` realm.
-
-The realm includes three demo accounts:
-
-| Username | Password | Application role |
-| --- | --- | --- |
-| `finaura.admin` | `finaura.admin` | Admin |
-| `finaura.user` | `finaura.user` | User |
-| `finaura.reviewer` | `finaura.reviewer` | Reviewer |
-
-For the simplest demonstration, use `finaura.admin` throughout the
-entire workflow. The `Admin` role can perform all the reporting
-operations described below.
-
-To demonstrate role-based authorization, use the `User` role for
-reporting period creation, import and validation, and the `Reviewer`
-role for approval and submission. When switching users, clear the
-current Scalar authentication and Keycloak session or use separate
-browser profiles.
-
-The Keycloak Admin Console uses separate bootstrap administrator
-credentials (`admin` / `admin`). It is not necessary to access the
-Admin Console to complete the reporting workflow.
-
-All these credentials are intended exclusively for local development
-and demonstration.
-
-### 4. Test the reporting workflow
-
-All the following operations can be executed directly from Scalar.
-Use the same reporting period identifier for each step after creation.
-
-#### Create a reporting entity
-
-Authorized role: `Admin`.
-
-``` http
-POST /api/reporting-entities
-```
-
-Example request:
-
-``` json
-{
-  "name": "Demo Reporting Entity",
-  "code": "DEMO-001"
-}
-```
-
-Save the returned reporting entity identifier. If repeating the demo
-without resetting the database, use a unique entity code or retrieve
-the identifier of an existing entity.
-
-#### Create a reporting period
-
-Authorized roles: `User`, `Admin`.
-
-``` http
-POST /api/reporting-periods
-```
-
-Example request:
-
-``` json
-{
-  "reportingEntityId": "<reporting-entity-id>",
-  "referenceYear": 2026,
-  "referenceMonth": 6
-}
-```
-
-Replace `<reporting-entity-id>` with the actual identifier returned by
-the previous operation.
-
-Save the returned reporting period identifier. The initial reporting
-status is `Draft`. When reusing an existing reporting entity, select
-a reference period that has not already been created for that entity.
-
-#### Import financial positions
-
-Authorized roles: `User`, `Admin`.
-
-``` http
-POST /api/reporting-periods/{reportingPeriodId}/imports
-```
-
-Enter the reporting period identifier and select
-`reporting-import-sample.xlsx` in Scalar's multipart file upload field.
-Execute the request to upload the sample workbook.
-
-Expected reporting status: `Imported`.
-
-#### Validate the reporting period
-
-Authorized roles: `User`, `Admin`.
-
-``` http
-POST /api/reporting-periods/{reportingPeriodId}/validate
-```
-
-The API executes the business validation rules against the imported
-financial positions.
-
-Expected reporting status with the valid sample: `Validated`.
-
-#### Approve the reporting period
-
-Authorized roles: `Reviewer`, `Admin`.
-
-``` http
-POST /api/reporting-periods/{reportingPeriodId}/approve
-```
-
-Expected reporting status: `Approved`.
-
-#### Submit the reporting period
-
-Authorized roles: `Reviewer`, `Admin`.
-
-``` http
-POST /api/reporting-periods/{reportingPeriodId}/submit
-```
-
-Expected reporting status: `Submitted`.
-
-After persisting the submission, the application attempts to send an
-email notification through Mailpit.
-
-#### Retrieve the reporting period
-
-Any authenticated user can execute:
-
-``` http
-GET /api/reporting-periods/{reportingPeriodId}
-```
-
-Verify that the response contains the `Submitted` status, the current
-import (version `1` for the first upload) and its validation issues.
-
-For more details about the business process, including the corrected
-import scenario, see [Core workflow](#core-workflow).
-
-### 5. Verify email notifications and observability
-
-Open [Mailpit](http://localhost:8025) and inspect the submission
-notification email sent from `finaura@example.com` to
-`reporting@example.com`. The message contains the reporting period
-identifier. Mailpit captures the email locally without delivering it
-to a real recipient.
-
-Open [Seq](http://localhost:5341) to explore structured application logs
-and distributed traces, including API requests and database operations.
-
-Container logs can also be inspected directly:
-
-``` bash
-docker compose logs -f finaura-api
-```
-
-Use `Ctrl+C` to stop following the logs without stopping the application.
-
-### 6. Stop and restart the application
-
-To stop and remove the containers while keeping the named volumes:
-
-``` bash
-docker compose down
-```
-
-PostgreSQL data, Keycloak runtime configuration, original reporting
-import files and Seq events are retained. Redis cache entries and
-Mailpit messages are not guaranteed to survive container recreation,
-as these services do not use named persistent volumes in this setup.
-
-To restart the environment with the existing data:
-
-``` bash
-docker compose up -d
-```
-
-To update the environment to the latest published container images,
-download the latest Compose file and run:
-
-``` bash
-docker compose pull
-docker compose up -d
-```
-
-An existing Keycloak realm is not automatically overwritten by the
-bootstrap import when the Keycloak image is updated.
-
-### 7. Reset the demo environment
-
-To repeat the demonstration with a completely fresh environment, run
-the following commands from the demo directory:
-
-``` bash
-docker compose down -v
-docker compose up -d
-```
-
-> **Warning:** `docker compose down -v` permanently removes the named
-> volumes belonging to the current Compose project, including reporting
-> data, imported files, Keycloak configuration and Seq events. Use it
-> only when the existing demo data is no longer needed.
-
-The Docker Compose environment is designed for local development, testing
-and demonstration. It is not intended for production use. See
-[Docker and containerized environment](#docker-and-containerized-environment)
-for additional technical details.
+Want to try Finaura without building the source code? See the
+[Quick start with Docker Compose](#quick-start-with-docker-compose) guide.
 
 ## Project goals
 
@@ -682,6 +410,284 @@ Some example business rules are:
 -   A report cannot be approved if blocking validation errors exist
 -   A report must be approved before it can be submitted
 -   A submitted report cannot be modified
+
+## Quick start with Docker Compose
+
+Finaura can be run as a standalone demo environment using Docker Compose
+and prebuilt container images published to GitHub Container Registry
+(GHCR).
+
+No repository clone, .NET SDK, Visual Studio or .NET Aspire installation
+is required.
+
+### Prerequisites
+
+-   Docker with Docker Compose v2 support (for example, Docker Desktop)
+-   Internet access to download the container images
+-   The following two files from this repository:
+    -   [docker-compose.yml](docker-compose.yml)
+    -   [Reporting import sample](samples/reporting-import-sample.xlsx)
+
+Download both files into a local directory, for example `FinauraDemo`.
+Make sure that Docker is running and that the required host ports are
+available. Do not run the Aspire and Docker Compose environments at the
+same time, as their published ports may conflict.
+
+### 1. Start the application
+
+Open a terminal in the directory containing the downloaded files and run:
+
+``` bash
+docker compose pull
+docker compose up -d
+```
+
+Docker Compose creates the network and named volumes, starts the
+infrastructure services, initializes the Keycloak realm on first startup
+and applies the database migrations before starting the API.
+
+Check the status of the containers:
+
+``` bash
+docker compose ps -a
+```
+
+The `finaura-migrations` container is expected to exit with code `0`
+after successfully applying the migrations. Allow Keycloak to finish
+initializing before attempting to authenticate.
+
+### 2. Access the application
+
+| Service | URL |
+| --- | --- |
+| Scalar API documentation | [http://localhost:8081/scalar/v1](http://localhost:8081/scalar/v1) |
+| OpenAPI document | [http://localhost:8081/openapi/v1.json](http://localhost:8081/openapi/v1.json) |
+| Keycloak Admin Console | [http://localhost:8080/admin/](http://localhost:8080/admin/) |
+| Seq | [http://localhost:5341](http://localhost:5341) |
+| Mailpit | [http://localhost:8025](http://localhost:8025) |
+
+PostgreSQL and Redis are also accessible from the host at
+`localhost:5432` and `localhost:6379`, respectively.
+
+All published service ports are bound to the local loopback interface.
+
+### 3. Authenticate through Scalar
+
+Open [Scalar](http://localhost:8081/scalar/v1) and follow these steps:
+
+1. Open the authentication section and select the `authorizationCode` tab.
+2. Enter `finaura-api` as the client ID, if requested.
+3. Start the authorization flow and sign in through the Keycloak login
+   page in the `finaura` realm using one of the demo accounts below.
+
+The realm includes three demo accounts:
+
+| Username | Password | Application role |
+| --- | --- | --- |
+| `finaura.admin` | `finaura.admin` | Admin |
+| `finaura.user` | `finaura.user` | User |
+| `finaura.reviewer` | `finaura.reviewer` | Reviewer |
+
+For the simplest demonstration, use `finaura.admin` throughout the
+entire workflow. The `Admin` role can perform all the reporting
+operations described below.
+
+To demonstrate role-based authorization, use the `User` role for
+reporting period creation, import and validation, and the `Reviewer`
+role for approval and submission. When switching users, clear the
+current Scalar authentication and Keycloak session or use separate
+browser profiles.
+
+The Keycloak Admin Console uses separate bootstrap administrator
+credentials (`admin` / `admin`). It is not necessary to access the
+Admin Console to complete the reporting workflow.
+
+All these credentials are intended exclusively for local development
+and demonstration.
+
+### 4. Test the reporting workflow
+
+All the following operations can be executed directly from Scalar.
+Use the same reporting period identifier for each step after creation.
+
+#### Create a reporting entity
+
+Authorized role: `Admin`.
+
+``` http
+POST /api/reporting-entities
+```
+
+Example request:
+
+``` json
+{
+  "name": "Demo Reporting Entity",
+  "code": "DEMO-001"
+}
+```
+
+Save the returned reporting entity identifier. If repeating the demo
+without resetting the database, use a unique entity code or retrieve
+the identifier of an existing entity.
+
+#### Create a reporting period
+
+Authorized roles: `User`, `Admin`.
+
+``` http
+POST /api/reporting-periods
+```
+
+Example request:
+
+``` json
+{
+  "reportingEntityId": "<reporting-entity-id>",
+  "referenceYear": 2026,
+  "referenceMonth": 6
+}
+```
+
+Replace `<reporting-entity-id>` with the actual identifier returned by
+the previous operation.
+
+Save the returned reporting period identifier. The initial reporting
+status is `Draft`. When reusing an existing reporting entity, select
+a reference period that has not already been created for that entity.
+
+#### Import financial positions
+
+Authorized roles: `User`, `Admin`.
+
+``` http
+POST /api/reporting-periods/{reportingPeriodId}/imports
+```
+
+Enter the reporting period identifier and select
+`reporting-import-sample.xlsx` in Scalar's multipart file upload field.
+Execute the request to upload the sample workbook.
+
+Expected reporting status: `Imported`.
+
+#### Validate the reporting period
+
+Authorized roles: `User`, `Admin`.
+
+``` http
+POST /api/reporting-periods/{reportingPeriodId}/validate
+```
+
+The API executes the business validation rules against the imported
+financial positions.
+
+Expected reporting status with the valid sample: `Validated`.
+
+#### Approve the reporting period
+
+Authorized roles: `Reviewer`, `Admin`.
+
+``` http
+POST /api/reporting-periods/{reportingPeriodId}/approve
+```
+
+Expected reporting status: `Approved`.
+
+#### Submit the reporting period
+
+Authorized roles: `Reviewer`, `Admin`.
+
+``` http
+POST /api/reporting-periods/{reportingPeriodId}/submit
+```
+
+Expected reporting status: `Submitted`.
+
+After persisting the submission, the application attempts to send an
+email notification through Mailpit.
+
+#### Retrieve the reporting period
+
+Any authenticated user can execute:
+
+``` http
+GET /api/reporting-periods/{reportingPeriodId}
+```
+
+Verify that the response contains the `Submitted` status, the current
+import (version `1` for the first upload) and its validation issues.
+
+For more details about the business process, including the corrected
+import scenario, see [Core workflow](#core-workflow).
+
+### 5. Verify email notifications and observability
+
+Open [Mailpit](http://localhost:8025) and inspect the submission
+notification email sent from `finaura@example.com` to
+`reporting@example.com`. The message contains the reporting period
+identifier. Mailpit captures the email locally without delivering it
+to a real recipient.
+
+Open [Seq](http://localhost:5341) to explore structured application logs
+and distributed traces, including API requests and database operations.
+
+Container logs can also be inspected directly:
+
+``` bash
+docker compose logs -f finaura-api
+```
+
+Use `Ctrl+C` to stop following the logs without stopping the application.
+
+### 6. Stop and restart the application
+
+To stop and remove the containers while keeping the named volumes:
+
+``` bash
+docker compose down
+```
+
+PostgreSQL data, Keycloak runtime configuration, original reporting
+import files and Seq events are retained. Redis cache entries and
+Mailpit messages are not guaranteed to survive container recreation,
+as these services do not use named persistent volumes in this setup.
+
+To restart the environment with the existing data:
+
+``` bash
+docker compose up -d
+```
+
+To update the environment to the latest published container images,
+download the latest Compose file and run:
+
+``` bash
+docker compose pull
+docker compose up -d
+```
+
+An existing Keycloak realm is not automatically overwritten by the
+bootstrap import when the Keycloak image is updated.
+
+### 7. Reset the demo environment
+
+To repeat the demonstration with a completely fresh environment, run
+the following commands from the demo directory:
+
+``` bash
+docker compose down -v
+docker compose up -d
+```
+
+> **Warning:** `docker compose down -v` permanently removes the named
+> volumes belonging to the current Compose project, including reporting
+> data, imported files, Keycloak configuration and Seq events. Use it
+> only when the existing demo data is no longer needed.
+
+The Docker Compose environment is designed for local development, testing
+and demonstration. It is not intended for production use. See
+[Docker and containerized environment](#docker-and-containerized-environment)
+for additional technical details.
 
 ## Architecture
 
