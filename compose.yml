@@ -46,7 +46,7 @@ services:
       retries: 5
 
   keycloak:
-    image: ghcr.io/stebzdev/finaura-keycloak:latest
+    image: ghcr.io/stebzdev/finaura-keycloak:${FINAURA_VERSION:-latest}
     command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -57,7 +57,7 @@ services:
       - finaura-keycloak-data:/opt/keycloak/data
 
   finaura-migrations:
-    image: ghcr.io/stebzdev/finaura-migrations:latest
+    image: ghcr.io/stebzdev/finaura-migrations:${FINAURA_VERSION:-latest}
     environment:
       ConnectionStrings__FinauraDb: "Host=postgres;Port=5432;Database=finaura;Username=postgres;Password=postgres"
     depends_on:
@@ -65,7 +65,7 @@ services:
         condition: service_healthy
 
   finaura-api:
-    image: ghcr.io/stebzdev/finaura-api:latest
+    image: ghcr.io/stebzdev/finaura-api:${FINAURA_VERSION:-latest}
     ports:
       - "127.0.0.1:8081:8080"
     environment:
