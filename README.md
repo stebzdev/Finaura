@@ -494,9 +494,19 @@ operations described below.
 
 To demonstrate role-based authorization, use the `User` role for
 reporting period creation, import and validation, and the `Reviewer`
-role for approval and submission. When switching users, clear the
-current Scalar authentication and Keycloak session or use separate
-browser profiles.
+role for approval and submission.
+
+To switch between demo users:
+
+1. Remove the current authorization in Scalar.
+2. [Sign out of the Keycloak session](http://localhost:8080/realms/finaura/protocol/openid-connect/logout)
+   and confirm the logout if prompted.
+3. Return to Scalar, select the `authorizationCode` tab and authenticate
+   using another demo account.
+
+This prevents Keycloak from automatically reusing the previous Single
+Sign-On (SSO) session. Alternatively, use separate browser profiles to
+maintain independent sessions for different users.
 
 The Keycloak Admin Console uses separate bootstrap administrator
 credentials (`admin` / `admin`). It is not necessary to access the
