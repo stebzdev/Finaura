@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0
+FROM mcr.microsoft.com/dotnet/sdk:11.0
 
 WORKDIR /src
 
@@ -12,7 +12,7 @@ COPY ["src/Finaura.Infrastructure/Finaura.Infrastructure.csproj", "src/Finaura.I
 COPY ["src/Finaura.ServiceDefaults/Finaura.ServiceDefaults.csproj", "src/Finaura.ServiceDefaults/"]
 
 RUN dotnet restore "src/Finaura.Api/Finaura.Api.csproj" \
-    && dotnet tool install --global dotnet-ef --version 10.0.11
+    && dotnet tool install --global dotnet-ef --version 11.0.1
 
 COPY . .
 

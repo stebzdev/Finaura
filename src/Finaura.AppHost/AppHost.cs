@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Hosting;
-using Projects;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -29,7 +28,7 @@ var seq = builder.AddSeq("seq")
 var mailpit = builder.AddMailPit("mailpit");
 var smtpEndpoint = mailpit.GetEndpoint("smtp");
 
-var api = builder.AddProject<Finaura_Api>("api")
+var api = builder.AddDotnetProject("api", "../Finaura.Api/Finaura.Api.csproj")
     .WithReference(finauraDb)
     .WithReference(keyclock)
     .WithReference(redis)
@@ -50,7 +49,7 @@ if (builder.Environment.IsDevelopment())
 }
 
 var migrations = api.AddEFMigrations("finaura-migrations")
-    .WithMigrationsProject<Finaura_Application>()
+    .WithMigrationsProject("../Finaura.Application/Finaura.Application.csproj")
     .WithReference(finauraDb)
     .WaitFor(finauraDb)
     .RunDatabaseUpdateOnStart();
