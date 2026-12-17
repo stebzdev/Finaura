@@ -1,6 +1,6 @@
 # Finaura
 
-Finaura is a portfolio project built with .NET that simulates a
+Finaura is a portfolio project built with .NET 11 that simulates a
 financial reporting platform.
 
 The platform is designed around a reporting workflow where users manage
@@ -455,6 +455,36 @@ docker compose ps -a
 The `finaura-migrations` container is expected to exit with code `0`
 after successfully applying the migrations. Allow Keycloak to finish
 initializing before attempting to authenticate.
+
+#### Run a specific release
+
+Select a published version from the
+[GitHub Releases](https://github.com/stebzdev/Finaura/releases) page.
+Use the Compose file and Excel sample from the corresponding Git tag.
+For a release-specific demo, all three Finaura images should resolve to
+the selected numeric version tag (without the `v` prefix), rather than
+`latest`. If necessary, set the release tag in your local Compose
+configuration.
+
+For example, the original `v1.0.0` release uses:
+
+``` text
+ghcr.io/stebzdev/finaura-api:1.0.0
+ghcr.io/stebzdev/finaura-migrations:1.0.0
+ghcr.io/stebzdev/finaura-keycloak:1.0.0
+```
+
+Verify the resolved image references before pulling and starting them:
+
+``` bash
+docker compose config --images
+docker compose pull
+docker compose up -d
+```
+
+Use a new demo environment or fresh volumes when switching between
+incompatible releases. Existing database migrations are not automatically
+rolled back when moving to an older application version.
 
 ### 2. Access the application
 
@@ -944,8 +974,12 @@ application types.
 
 ### Finaura.AppHost
 
-The AppHost project uses .NET Aspire to orchestrate the local
-development environment.
+The AppHost project uses Aspire 17 to orchestrate the local development
+environment. It uses `Microsoft.NET.Sdk` with explicit
+`Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` package references.
+The API and EF Core migration projects are registered by project path,
+rather than through generated project resource types. The Aspire CLI
+bundle provides the Dashboard and Developer Control Plane (DCP).
 
 It currently coordinates:
 
@@ -1000,8 +1034,9 @@ Finaura.Application ----> Finaura.Infrastructure
 This keeps the Domain independent and ensures that application use cases
 do not depend on infrastructure implementations.
 
-`Finaura.AppHost` is responsible for local orchestration and references
-the projects and resources required to compose the application.
+`Finaura.AppHost` is responsible for local orchestration and registers
+the projects and resources required to compose the application by path
+and through Aspire hosting integrations.
 
 `Finaura.ServiceDefaults` provides shared Aspire configuration and is
 not part of the core Clean Architecture dependency flow.
@@ -1087,8 +1122,44 @@ invalidate affected cache entries.
 
 ## Local development with .NET Aspire
 
-Finaura uses .NET Aspire to compose and run the complete local
+Finaura uses Aspire 17 to compose and run the complete local
 development environment.
+
+### Prerequisites and startup
+
+-   .NET 11 SDK
+-   Docker running locally (for example, Docker Desktop)
+-   A compatible Aspire 17 CLI for explicit CLI or IDE-based orchestration
+-   An optional IDE or code editor that supports .NET 11
+
+Verify the installed SDK and Aspire CLI:
+
+``` bash
+dotnet --version
+aspire --version
+```
+
+See the [Aspire CLI installation guide](https://aspire.dev/get-started/install-cli/)
+for installation options. On Windows, the CLI can be installed from a
+non-elevated terminal:
+
+``` powershell
+winget install --id Microsoft.Aspire --exact
+```
+
+If using Visual Studio, restart the IDE after installing the CLI and rebuild
+the solution so the AppHost can resolve the orchestration binaries.
+
+From the repository root, start the AppHost:
+
+``` bash
+dotnet run --project src/Finaura.AppHost
+```
+
+Alternatively, set `Finaura.AppHost` as the startup project in a compatible
+IDE and run it from there. The SDK and Aspire CLI are not required when
+using the prebuilt images described in
+[Quick start with Docker Compose](#quick-start-with-docker-compose).
 
 The AppHost currently starts and coordinates:
 
@@ -1226,8 +1297,11 @@ ghcr.io/stebzdev/finaura-migrations
 ghcr.io/stebzdev/finaura-keycloak
 ```
 
-Each image is published with both a `latest` tag and a commit-specific
-`sha-<git-sha>` tag.
+CI on `main` publishes each image with both a `latest` tag and a
+commit-specific `sha-<git-sha>` tag. Published releases also have
+version-specific image tags. The original `v1.0.0` release is the .NET 10
+baseline; newer releases can be selected independently of the latest
+development images.
 
 The Docker Compose configuration is intended for local development, testing
 and reproducible demo environments. Production deployments would require
@@ -1382,9 +1456,9 @@ rules at repository level.
 `Directory.Build.props` defines shared MSBuild configuration that is applied
 automatically to projects in the solution.
 
-It is used for cross-project build conventions such as compiler settings,
-nullable reference types, implicit usings, warnings treated as errors and
-common analysis rules.
+It defines the common target framework (`net11.0`) and cross-project
+build conventions such as compiler settings, nullable reference types,
+implicit usings, warnings treated as errors and common analysis rules.
 
 This keeps build behaviour consistent and avoids duplicating the same settings
 across individual project files.
@@ -1414,17 +1488,17 @@ independently of individual developer environment settings.
 
 Finaura currently uses:
 
--   .NET 10
--   ASP.NET Core Minimal APIs
--   Entity Framework Core
+-   .NET 11
+-   ASP.NET Core Minimal APIs (.NET 11)
+-   Entity Framework Core 11
 -   PostgreSQL
 -   ClosedXML
 -   MailKit
 -   Mailpit
 -   HybridCache
 -   Redis
--   .NET Aspire
--   Aspire Community Toolkit (Mailpit hosting integration)
+-   Aspire 17
+-   Aspire Community Toolkit 17 (Mailpit hosting integration)
 -   Keycloak
 -   OAuth 2.0 and OpenID Connect
 -   JWT Bearer authentication
@@ -1450,7 +1524,7 @@ Finaura currently uses:
 -   Shared MSBuild configuration
 -   EditorConfig
 
-The implemented baseline targets .NET 10. Additional technologies and
+The implemented baseline targets .NET 11. Additional technologies and
 architectural extensions are documented separately under
 [Possible future evolutions](#possible-future-evolutions).
 
@@ -1757,7 +1831,8 @@ patterns would otherwise produce false positives.
 Finaura also uses SonarQube Cloud for continuous static analysis of
 reliability, maintainability and security issues.
 
-A GitHub Actions CI pipeline automatically:
+A GitHub Actions CI pipeline uses the .NET 11 SDK, builds the API and
+migrations images on .NET 11 base images, and automatically:
 
 -   restores dependencies;
 -   builds the solution in Release configuration;
@@ -1769,6 +1844,10 @@ A GitHub Actions CI pipeline automatically:
 -   builds the API, migrations and Keycloak container images;
 -   publishes container images to GitHub Container Registry on pushes to
     `main`.
+
+Pull request runs build and test the application and its container images
+without publishing them. SonarQube Cloud reports pull request analysis
+separately from the analysis of the `main` branch.
 
 The solution is built before SonarQube analysis with compiler warnings
 treated as errors, ensuring that CI preserves the repository's build
@@ -1889,10 +1968,12 @@ milestones.
 -   [x] Integrate SonarQube analysis into CI
 -   [x] Enforce the SonarQube Quality Gate in CI
 -   [x] Complete end-to-end workflow tests for valid and corrected imports
+-   [x] Upgrade the solution to .NET 11, EF Core 11 and Aspire 17
 
 ## Project status
 
 The original functional and architectural scope of Finaura is complete.
+The application has been migrated to .NET 11, EF Core 11 and Aspire 17.
 All planned API endpoints, reporting workflow transitions, Excel import and
 validation capabilities, reporting period retrieval and submission email
 notifications are implemented.
@@ -1914,7 +1995,7 @@ Future enhancements are independent of the completed implementation scope.
 ## Possible future evolutions
 
 The following enhancements are planned as possible next steps beyond the
-completed .NET 10 baseline. They are not required to complete the original
+completed .NET 11 baseline. They are not required to complete the original
 reporting workflow.
 
 ### Reliable submission notifications
@@ -1986,14 +2067,6 @@ because it is simple, consistent across the application and already integrated
 with the API Problem Details mapping. Moving to union-based results would be an
 architectural refinement rather than a requirement for completing the current
 reporting workflow.
-
-### Upgrade to .NET 11
-
-Upgrade the existing .NET 10 solution to .NET 11, aligning the target
-frameworks, compatible NuGet dependencies, Docker SDK and runtime images, and
-GitHub Actions build configuration. The complete automated test suite and
-static analysis checks would be rerun to verify compatibility and preserve the
-existing architectural and quality baseline.
 
 ### AI-powered natural language search
 
